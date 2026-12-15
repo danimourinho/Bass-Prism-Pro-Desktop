@@ -9,10 +9,10 @@ WORK=build/mac-installer
 rm -rf "$WORK" && mkdir -p "$WORK/vst3" "$WORK/clap" "$WORK/link" "$WORK/resources"
 cp -R "$SRC/bass-prism-pro.vst3" "$WORK/vst3/"
 cp -R "$SRC/bass-prism-pro.clap" "$WORK/clap/"
-cp -R "$SRC/Bass Prism Link.app" "$WORK/link/"
+cp -R "$SRC/Bass Prism Pro Link.app" "$WORK/link/"
 
 # one small package per plugin format
-# (plus Bass Prism Link, the little helper for the TONE3000 button)
+# (plus Bass Prism Pro Link, the little helper for the TONE3000 button)
 for fmt in vst3 clap link; do
     case $fmt in
         vst3) DEST=/Library/Audio/Plug-Ins/VST3 ;;

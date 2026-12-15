@@ -6,8 +6,8 @@ Bass Prism Pro by HLG Audio Labs - Windows (64-bit)
        C:\Program Files\Common Files\CLAP\
 3. Restart your music program and let it scan for new plugins.
    Bass Prism Pro appears under HLG Audio Labs, as a distortion effect.
-4. (For the BROWSE TONE3000 button) put "bass-prism-link.exe" in a folder where it can stay
-   (for example next to your plugins) and double-click it once. It sets up Bass Prism Link, which brings
+4. (For the BROWSE TONE3000 button) put "bass-prism-pro-link.exe" in a folder where it can stay
+   (for example next to your plugins) and double-click it once. It sets up Bass Prism Pro Link, which brings
    cabinet IRs from TONE3000 in your web browser into the pedal. If you move it later, double-click it again.
    (The installer, Bass-Prism-Pro-2.6-Setup.exe, does all of this for you.)
 

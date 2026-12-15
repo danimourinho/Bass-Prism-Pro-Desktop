@@ -1,12 +1,12 @@
-// Bass Prism Link for macOS.
-// When the player picks a cabinet IR on tone3000.com, the browser opens a bassprism://callback?... address.
+// Bass Prism Pro Link for macOS.
+// When the player picks a cabinet IR on tone3000.com, the browser opens a bassprismpro://callback?... address.
 // macOS starts this little app (no window, no Dock icon) with that address; it drops the address in a file in
 // the TONE3000 folder, where the Bass Prism Pro pedal face (inside the music program) picks it up, and quits.
 #import <Cocoa/Cocoa.h>
 
 static void dropAddress(NSString* url)
 {
-    if (![[url lowercaseString] hasPrefix:@"bassprism:"] || url.length > 8000) return;
+    if (![[url lowercaseString] hasPrefix:@"bassprismpro:"] || url.length > 8000) return;
     NSURLComponents* parts = [NSURLComponents componentsWithString:url];
     NSString* state = nil;
     for (NSURLQueryItem* item in parts.queryItems)

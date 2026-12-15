@@ -193,7 +193,7 @@ in seconds without leaving your music program.
 2. The first time, a welcome window explains the TONE3000 link. Click **Continue**.
 3. Your web browser opens TONE3000, showing cabinet IRs only. Sign in (free: type your email and the
    6-digit code TONE3000 sends you), then browse, listen and pick a cabinet.
-4. Your browser asks to open **Bass Prism Link**: allow it (you can tick "always allow").
+4. Your browser asks to open **Bass Prism Pro Link**: allow it (you can tick "always allow").
 5. The IR downloads and loads into the CAB section. The block next to the footswitch shows the tone's picture,
    name, kind, creator and the T3K mark.
 
@@ -213,9 +213,9 @@ in seconds without leaving your music program.
 - Open the project on another computer and the block says **Not on this computer: click to get it**:
   one click (and a sign-in, if needed) downloads it again.
 - You can still load your own `.wav` files with CAB IR SELECT, as before.
-- **Bass Prism Link** is the small helper that brings the sign-in back from your browser to the pedal.
+- **Bass Prism Pro Link** is the small helper that brings the sign-in back from your browser to the pedal.
   The Windows and Mac installers set it up. With the zip downloads: on Windows, double-click
-  `bass-prism-link.exe` once (keep it where it is); on Mac, see `INSTALL.txt`. Linux needs nothing.
+  `bass-prism-pro-link.exe` once (keep it where it is); on Mac, see `INSTALL.txt`. Linux needs nothing.
 - Only the IRs you pick are downloaded. Each IR stays the work of its creator, under the licence shown in the
   details window; please respect it. TONE3000 and the TONE3000 logo belong to TONE3000. Powered by TONE3000.
 
@@ -238,7 +238,7 @@ page: open the newest green build and scroll down to **Artifacts** (you need to 
    "Windows protected your PC": click **More info**, then **Run anyway**.
 3. It puts the VST3 (and, if you keep it ticked, the CLAP) in the standard plugin folders:
    `C:\Program Files\Common Files\VST3\` and `C:\Program Files\Common Files\CLAP\`, and sets up
-   Bass Prism Link for the TONE3000 button.
+   Bass Prism Pro Link for the TONE3000 button.
 4. Open your music program, let it scan for new plugins, and put **Bass Prism Pro** (under HLG Audio Labs)
    on a mono bass track.
 5. To remove it later, use Windows' *Add or remove programs*.
@@ -246,7 +246,7 @@ page: open the newest green build and scroll down to **Artifacts** (you need to 
 **macOS**
 1. Download `Bass-Prism-Pro-2.6.pkg` (on the Actions page: **Bass-Prism-Pro-macOS-Installer**) and open it.
    It installs the VST3 (and, if you keep it ticked, the CLAP) into `/Library/Audio/Plug-Ins` for all users,
-   and Bass Prism Link (for the TONE3000 button) into `/Library/Application Support/HLG Audio Labs/Bass Prism Pro/`.
+   and Bass Prism Pro Link (for the TONE3000 button) into `/Library/Application Support/HLG Audio Labs/Bass Prism Pro/`.
 2. The installer is not notarised by Apple, so the first time macOS refuses to open it: click **Done**,
    open **System Settings > Privacy & Security**, scroll down and click **Open Anyway** next to the
    Bass Prism Pro message, then open the installer again. (On macOS 14 or older you can also right-click the
@@ -290,7 +290,7 @@ How it is put together:
 | Folder | What is in it |
 |---|---|
 | `plugins/bass-prism-pro/` | The sound engine (`BassPrismPlugin.cpp`, from the MOD version), the pedal face (`BassPrismProUI.cpp`), the TONE3000 link (`T3KLink.cpp`) and the control list (`DistrhoPluginInfo.h`) |
-| `tools/bass-prism-link/` | Bass Prism Link, the small Windows and Mac helper that brings TONE3000 sign-ins back from the browser |
+| `tools/bass-prism-link/` | Bass Prism Pro Link, the small Windows and Mac helper that brings TONE3000 sign-ins back from the browser |
 | `art/` | The MOD face pictures and the font (`scripts/make-art.py` packs them into the plugin), and the official TONE3000 logos in `art/tone3000/` (`scripts/make-t3k-art.py`) |
 | `tests/` | The sound check |
 | `scripts/` | Packaging, the Windows (Inno Setup) and Mac (.pkg) installers, and `unpack-mod-recipe.py`, which unpacks the MOD recipe into normal files |

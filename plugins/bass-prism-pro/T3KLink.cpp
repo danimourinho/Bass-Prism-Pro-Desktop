@@ -236,11 +236,11 @@ void openInBrowser(const std::string& url)
 }
 
 #ifdef _WIN32
-// the installer tells Windows to send bassprism:// addresses to bass-prism-link.exe
+// the installer tells Windows to send bassprismpro:// addresses to bass-prism-pro-link.exe
 static bool linkInstalled()
 {
     HKEY k;
-    if (RegOpenKeyExW(HKEY_CLASSES_ROOT, L"bassprism\\shell\\open\\command", 0, KEY_READ, &k) != ERROR_SUCCESS) return false;
+    if (RegOpenKeyExW(HKEY_CLASSES_ROOT, L"bassprismpro\\shell\\open\\command", 0, KEY_READ, &k) != ERROR_SUCCESS) return false;
     RegCloseKey(k);
     return true;
 }
@@ -251,7 +251,7 @@ static bool linkInstalled()
 static bool macLinkReady()
 {
     const char* home = std::getenv("HOME");
-    const std::string tail = "/Library/Application Support/HLG Audio Labs/Bass Prism Pro/Bass Prism Link.app";
+    const std::string tail = "/Library/Application Support/HLG Audio Labs/Bass Prism Pro/Bass Prism Pro Link.app";
     const std::string places[2] = { std::string(home ? home : "/nonexistent") + tail, tail };
     for (const std::string& app : places) {
         if (!fileExists(app + "/Contents/Info.plist")) continue;
@@ -271,10 +271,10 @@ static bool macLinkReady()
 static void setUpLinuxLink()
 {
     const std::string dir = dataDir();
-    const std::string script = dir + "/bass-prism-link.sh";
+    const std::string script = dir + "/bass-prism-pro-link.sh";
     writeFile(script,
         "#!/bin/sh\n"
-        "# Bass Prism Link: catches bassprism:// addresses from the browser and hands them to Bass Prism Pro.\n"
+        "# Bass Prism Pro Link: catches bassprismpro:// addresses from the browser and hands them to Bass Prism Pro.\n"
         "u=\"$1\"\n"
         "s=$(printf '%s' \"$u\" | sed -n 's/.*[?&]state=\\([A-Za-z0-9_-]*\\).*/\\1/p')\n"
         "[ -n \"$s\" ] || exit 0\n"
@@ -290,17 +290,17 @@ static void setUpLinuxLink()
     const char* home = std::getenv("HOME");
     const std::string apps = ((xdg && *xdg) ? std::string(xdg) : std::string(home ? home : "/tmp") + "/.local/share") + "/applications";
     makeDirs(apps);
-    writeFile(apps + "/bass-prism-link.desktop",
+    writeFile(apps + "/bass-prism-pro-link.desktop",
         "[Desktop Entry]\n"
         "Type=Application\n"
-        "Name=Bass Prism Link\n"
+        "Name=Bass Prism Pro Link\n"
         "Comment=Brings TONE3000 cabinet IRs into Bass Prism Pro\n"
         "Exec=/bin/sh \"" + q + "\" %u\n"
         "NoDisplay=true\n"
         "Terminal=false\n"
-        "MimeType=x-scheme-handler/bassprism;\n");
+        "MimeType=x-scheme-handler/bassprismpro;\n");
     const char* argv[] = { "/bin/sh", "-c",
-        "xdg-mime default bass-prism-link.desktop x-scheme-handler/bassprism; "
+        "xdg-mime default bass-prism-pro-link.desktop x-scheme-handler/bassprismpro; "
         "update-desktop-database \"$1\" 2>/dev/null; true", "sh", apps.c_str(), nullptr };
     runAndWait(argv);
 }
@@ -717,6 +717,7 @@ void Link::browse()
 {
     const Phase p = phase();
     if (p == kBrowser || p == kWorking) return;
+    fCancel = false;
     startBrowser("select_tone", std::string(), std::string());
 }
 
@@ -724,6 +725,7 @@ void Link::load(const std::string& toneId, const std::string& modelId)
 {
     const Phase p = phase();
     if (p == kBrowser || p == kWorking) return;
+    fCancel = false;
     fWantTone = toneId; fWantModel = modelId;
     if (!signedIn()) startBrowser("load_tone", toneId, modelId);
     else startWorker(2, toneId, modelId, std::string());
@@ -735,7 +737,8 @@ void Link::cancel()
         std::lock_guard<std::mutex> g(fLock);
         if (fPhase == kBrowser) { fPhase = kIdle; fMessage.clear(); }
     }
-    if (!fWorkerDone) {
+    // (also when the download already ended and is only waiting to open the browser for a new sign-in)
+    if (!fWorkerDone || fNeedSignIn || phase() == kWorking) {
         fCancel = true;
         std::lock_guard<std::mutex> g(fProcLock);
         if (fProc != 0) {
@@ -752,12 +755,12 @@ void Link::startBrowser(const char* prompt, const std::string& toneId, const std
 {
 #ifdef _WIN32
     if (!linkInstalled()) {
-        finish(kFailed, "Bass Prism Link is missing. Run the Bass Prism Pro installer again");
+        finish(kFailed, "Bass Prism Pro Link is missing. Run the Bass Prism Pro installer again");
         return;
     }
 #elif defined(__APPLE__)
     if (!macLinkReady()) {
-        finish(kFailed, "Bass Prism Link is missing. Run the Bass Prism Pro installer again");
+        finish(kFailed, "Bass Prism Pro Link is missing. Run the Bass Prism Pro installer again");
         return;
     }
 #else
@@ -802,7 +805,7 @@ void Link::startWorker(int job, const std::string& a, const std::string& b, cons
     fWorker = std::thread(&Link::work, this, job, a, b, c);
 }
 
-// on the background thread. job 1: the browser answered (a = the bassprism:// address, b = PKCE verifier,
+// on the background thread. job 1: the browser answered (a = the bassprismpro:// address, b = PKCE verifier,
 // c = the IR wanted); job 2: download IR b of tone a with the saved sign-in.
 void Link::work(int job, std::string a, std::string b, std::string c)
 {
@@ -842,9 +845,10 @@ void Link::idle()
 {
     if (fWorkerDone && fWorker.joinable()) {
         fWorker.join();
-        if (fNeedSignIn && !fCancel) {   // the saved sign-in no longer works: sign in again for this tone
+        if (fNeedSignIn) {   // the saved sign-in no longer works: sign in again for this tone
             fNeedSignIn = false;
-            startBrowser("load_tone", fWantTone, fWantModel);
+            if (fCancel) finish(kIdle, std::string());   // ...unless the player pressed Cancel meanwhile
+            else startBrowser("load_tone", fWantTone, fWantModel);
             return;
         }
     }

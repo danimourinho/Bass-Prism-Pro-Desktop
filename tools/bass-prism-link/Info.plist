@@ -2,10 +2,10 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-    <key>CFBundleName</key><string>Bass Prism Link</string>
-    <key>CFBundleDisplayName</key><string>Bass Prism Link</string>
-    <key>CFBundleIdentifier</key><string>com.hlg-audio-labs.bass-prism-link</string>
-    <key>CFBundleExecutable</key><string>bass-prism-link</string>
+    <key>CFBundleName</key><string>Bass Prism Pro Link</string>
+    <key>CFBundleDisplayName</key><string>Bass Prism Pro Link</string>
+    <key>CFBundleIdentifier</key><string>com.hlg-audio-labs.bass-prism-pro-link</string>
+    <key>CFBundleExecutable</key><string>bass-prism-pro-link</string>
     <key>CFBundlePackageType</key><string>APPL</string>
     <key>CFBundleVersion</key><string>VERSION</string>
     <key>CFBundleShortVersionString</key><string>VERSION</string>
@@ -16,7 +16,7 @@
     <array>
         <dict>
             <key>CFBundleURLName</key><string>Bass Prism Pro TONE3000 sign-in</string>
-            <key>CFBundleURLSchemes</key><array><string>bassprism</string></array>
+            <key>CFBundleURLSchemes</key><array><string>bassprismpro</string></array>
         </dict>
     </array>
 </dict>

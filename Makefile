@@ -4,7 +4,7 @@ all: dgl
 	$(MAKE) -C plugins/bass-prism-pro
 	$(MAKE) -C tools/bass-prism-link
 
-# Bass Prism Link (Windows and Mac): brings TONE3000 sign-ins back from the web browser
+# Bass Prism Pro Link (Windows and Mac): brings TONE3000 sign-ins back from the web browser
 link:
 	$(MAKE) -C tools/bass-prism-link
 
