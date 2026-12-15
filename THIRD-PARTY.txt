@@ -167,3 +167,11 @@ DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
 FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
 
+
+================================================================
+TONE3000 logo and T3K mark
+================================================================
+The TONE3000 logo and T3K mark shown by the BROWSE TONE3000 button belong to TONE3000
+(https://www.tone3000.com). They are used as TONE3000 asks for apps connected to it, and they are
+not covered by Bass Prism Pro's MIT licence. Cabinet IRs downloaded from TONE3000 belong to their
+creators and keep the licence shown with them.
