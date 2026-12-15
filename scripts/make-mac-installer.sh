@@ -3,7 +3,7 @@
 # Run on a Mac after "make" and "sh scripts/package.sh macos" (which signs the plugins for free, "ad-hoc").
 set -e
 cd "$(dirname "$0")/.."
-VERSION=2.6
+VERSION=2.7
 SRC=dist/Bass-Prism-Pro-macOS
 WORK=build/mac-installer
 rm -rf "$WORK" && mkdir -p "$WORK/vst3" "$WORK/clap" "$WORK/resources"

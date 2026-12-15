@@ -13,8 +13,8 @@ This repo holds the **desktop** versions of Bass Prism Pro:
 
 | Your computer | Formats | Download |
 |---|---|---|
-| Windows 10/11, 64-bit | VST3, CLAP | `Bass-Prism-Pro-2.6-Setup.exe` installer, or a zip |
-| macOS 10.13 or newer (Intel and Apple Silicon) | VST3, CLAP | `Bass-Prism-Pro-2.6.pkg` installer, or a zip |
+| Windows 10/11, 64-bit | VST3, CLAP | `Bass-Prism-Pro-2.7-Setup.exe` installer, or a zip |
+| macOS 10.13 or newer (Intel and Apple Silicon) | VST3, CLAP | `Bass-Prism-Pro-2.7.pkg` installer, or a zip |
 | Linux, 64-bit | VST3, CLAP | zip |
 | Windows, for **older 32-bit music programs** | VST2, VST3 (single file) | zip |
 
@@ -40,14 +40,14 @@ Mono in, mono out. Free and open source (MIT licence).
 
 ## Same sound as the MOD version
 
-The sound engine is copied from the MOD version (2.6), unchanged. The only desktop changes are in how the
+The sound engine is copied from the MOD version (2.7), unchanged. The only desktop changes are in how the
 cabinet file is opened, so file and folder names with accents work on every system.
 
 Every build runs a sound check (`tests/check-sound.sh`): it builds the MOD version from its recipe on the same
 computer, plays the same test audio with the same knob moves through the MOD version and the desktop version,
 and compares the outputs **sample by sample**, at 44.1, 48 and 96 kHz. The build fails if a single sample is
-different. The test has 20 scenes, covering every control: the three bands, the splits, Feed, the mutes, Input
-at -12 and +12 dB, the gate at -80, -60 and -20 dB, the EQ (on, off, all up, all down, mixed), the cabinet
+different. The test has 26 scenes, covering every control: the three bands, the splits, Feed, the mutes, Input
+at -48, -24, 0 and +12 dB, the gate at -96, -60, -20 and 0 dB, Output at -48, -12, 0 and +12 dB, the EQ (on, off, all up, all down, mixed), the cabinet
 (loaded, switched off, Low through it, changed while playing), Bypass, and everything moving at once.
 It runs on Windows (64 and 32-bit, including the VST2), macOS and Linux.
 
@@ -71,9 +71,9 @@ The gate listens to your clean input after the Input knob, so it follows your pl
 | # | Control | Range | Default | What it does |
 |---|---|---|---|---|
 | 1 | **Feed** | DI / PRE-DRIVEN | DI | The small slide switch under INPUT. DI is for a clean bass, PRE-DRIVEN for a signal that is already distorted. |
-| 2 | **Input** | -12 to +12 dB | 0 dB | Level going into the whole pedal. |
+| 2 | **Input** | -48 to +12 dB | 0 dB | Level going into the whole pedal. |
 | 3 | **Gate ON** | on / off | off | Turns the noise gate on (the button lights up). |
-| 4 | **Gate** threshold | -80 to -20 dB | -60 dB | Below this input level the sound is faded out. |
+| 4 | **Gate** threshold | -96 to 0 dB | -60 dB | Below this input level the sound is faded out. |
 | 5 | **Low Comp** | 0 to 100 % | 50 % | How much the clean low band is compressed. |
 | 6 | **Low Mute** (M) | on / off | off | Mutes the low band (the M glows red). |
 | 7 | **Low Level** | -48 to 0 dB | -12 dB | Volume of the low band. |
@@ -90,7 +90,7 @@ The gate listens to your clean input after the Input knob, so it follows your pl
 | 18 | **CAB ON** | on / off | on | Turns the cabinet IR on or off (yellow light). Does nothing until an IR is loaded. |
 | 19 | **LOW THRU CAB** | on / off | off | Off: only Mid and High go through the cabinet. On: all three bands do (blue light). |
 | 20 | **CAB IR SELECT** | a .wav file | none | The speaker cabinet impulse response. Its name is shown under the button. |
-| 21 | **Output** | 0 to 100 % | 70 % | Master volume. 70 % is neutral. |
+| 21 | **Output** | -48 to +12 dB | 0 dB | Master volume. 0 dB is neutral. |
 | 22 | **ON / OFF** footswitch | on / off | on | Bypass: passes your dry signal straight through. The blue light is on when the pedal is working. |
 
 In your music program's automation list the controls have the same names (Input Gain, Gate, Gate Threshold,
@@ -124,7 +124,7 @@ The plugin window shows the same hand-painted pedal as the MOD version.
 
 ### Input
 
-Sets the level going into the pedal, from -12 to +12 dB, before everything else.
+Sets the level going into the pedal, from -48 to +12 dB, before everything else.
 The Mid and High bands are distortion, so they are already pushed as far as they go: more input makes them
 sustain a little longer but hardly louder. The Low band is clean, so it follows the Input knob directly.
 Turning Input up therefore mostly makes the low end bigger. Use **Output** to make the whole sound louder,
@@ -178,7 +178,7 @@ page. Every build is also on the [**Actions**](https://github.com/danimourinho/B
 page: open the newest green build and scroll down to **Artifacts** (you need to be signed in to GitHub).
 
 **Windows (64-bit)**
-1. Download `Bass-Prism-Pro-2.6-Setup.exe` (on the Actions page: **Bass-Prism-Pro-Windows-Installer**, then unzip it).
+1. Download `Bass-Prism-Pro-2.7-Setup.exe` (on the Actions page: **Bass-Prism-Pro-Windows-Installer**, then unzip it).
 2. Close your music program and run the installer. It is not code-signed, so Windows may say
    "Windows protected your PC": click **More info**, then **Run anyway**.
 3. It puts the VST3 (and, if you keep it ticked, the CLAP) in the standard plugin folders:
@@ -188,7 +188,7 @@ page: open the newest green build and scroll down to **Artifacts** (you need to 
 5. To remove it later, use Windows' *Add or remove programs*.
 
 **macOS**
-1. Download `Bass-Prism-Pro-2.6.pkg` (on the Actions page: **Bass-Prism-Pro-macOS-Installer**) and open it.
+1. Download `Bass-Prism-Pro-2.7.pkg` (on the Actions page: **Bass-Prism-Pro-macOS-Installer**) and open it.
    It installs the VST3 (and, if you keep it ticked, the CLAP) into `/Library/Audio/Plug-Ins` for all users.
 2. The installer is not notarised by Apple, so the first time macOS refuses to open it: click **Done**,
    open **System Settings > Privacy & Security**, scroll down and click **Open Anyway** next to the
