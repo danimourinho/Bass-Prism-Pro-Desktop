@@ -1,0 +1,23 @@
+Bass Prism Pro by HLG Audio Labs - Windows (32-bit), for 32-bit music programs
+
+Use this version only if your music program is 32-bit. For 64-bit programs, use the normal Windows download.
+Two versions are included: VST2 and VST3. Install one, or both, and keep the one your program likes.
+Close your music program first.
+
+VST2 (the safest choice for older programs)
+1. Copy "VST2\bass-prism-pro.dll" into the folder where your music program looks for VST plugins.
+   Your program's settings show which folders it uses (often called "VST plug-in paths" or "VST folders").
+   A common place is:
+       C:\Program Files (x86)\VSTPlugins\
+
+VST3
+2. Copy the single file "VST3\bass-prism-pro.vst3" into the 32-bit VST3 folder:
+       C:\Program Files (x86)\Common Files\VST3\
+   (Create the "VST3" folder if it is not there. 32-bit programs on 64-bit Windows look here,
+   not in "C:\Program Files\Common Files\VST3", which is for 64-bit programs.)
+
+3. Start your program and let it scan for new plugins. Bass Prism Pro appears under Distortion.
+
+Bass Prism Pro is mono in, mono out. Put it on a mono bass track (DI or already distorted).
+Free software, MIT licence (see LICENSE.txt and THIRD-PARTY.txt).
+It installs next to the free Bass Prism, so you can have both.

@@ -1,0 +1,201 @@
+# Builds Bass Prism Pro for Windows (64-bit and 32-bit), macOS and Linux, runs the sound check on each,
+# and keeps the finished plugins as downloads ("artifacts") on the GitHub Actions page.
+name: build
+
+on:
+  push:
+  pull_request:
+  # the "Run workflow" button on the Actions page; type a version (for example 2.6) to also make a release
+  workflow_dispatch:
+    inputs:
+      release_version:
+        description: "Make a release? Type the version (for example 2.6). Leave empty for a normal build."
+        required: false
+        default: ""
+
+jobs:
+  linux:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          submodules: recursive
+      - name: Install drawing libraries (for the pedal face)
+        run: sudo apt-get update && sudo apt-get install -y libgl1-mesa-dev libx11-dev libxext-dev libxrandr-dev libxcursor-dev
+      - name: Build
+        run: make -j4
+      - name: Sound check (must be identical to the MOD version)
+        run: make check TEST_LIBS=-ldl
+      - name: Package
+        run: sh scripts/package.sh linux
+      - uses: actions/upload-artifact@v5
+        with:
+          name: Bass-Prism-Pro-Linux-x64
+          path: dist/Bass-Prism-Pro-Linux-x64
+
+  windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          submodules: recursive
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: MINGW64
+          update: true
+          install: git make zip python mingw-w64-x86_64-gcc
+      - name: Build
+        run: make -j4
+      - name: Sound check (must be identical to the MOD version)
+        run: make check TEST_FLAGS=-static
+      - name: Package
+        run: sh scripts/package.sh windows
+      - uses: actions/upload-artifact@v5
+        with:
+          name: Bass-Prism-Pro-Windows-x64
+          path: dist/Bass-Prism-Pro-Windows-x64
+      - name: Make the installer (Inno Setup)
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress; }
+          & $iscc scripts\bass-prism-pro.iss
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+      - name: Test the installer (install, check, uninstall, check)
+        shell: pwsh
+        run: |
+          $setup = Get-ChildItem dist\Bass-Prism-Pro-*-Setup.exe | Select-Object -First 1
+          Start-Process $setup.FullName -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART' -Wait
+          $vst3 = "$env:CommonProgramFiles\VST3\bass-prism-pro.vst3\Contents\x86_64-win\bass-prism-pro.vst3"
+          $clap = "$env:CommonProgramFiles\CLAP\bass-prism-pro.clap"
+          if (-not (Test-Path $vst3)) { Write-Error "VST3 not installed"; exit 1 }
+          if (-not (Test-Path $clap)) { Write-Error "CLAP not installed"; exit 1 }
+          Write-Host "installed OK: $vst3"
+          Write-Host "installed OK: $clap"
+          $unins = Get-ChildItem "$env:ProgramFiles\HLG Audio Labs\Bass Prism Pro\unins*.exe" | Select-Object -First 1
+          Start-Process $unins.FullName -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART' -Wait
+          Start-Sleep -Seconds 3
+          if (Test-Path "$env:CommonProgramFiles\VST3\bass-prism-pro.vst3") { Write-Error "VST3 folder left behind"; exit 1 }
+          if (Test-Path $clap) { Write-Error "CLAP left behind"; exit 1 }
+          Write-Host "uninstalled OK: nothing left behind"
+      - uses: actions/upload-artifact@v5
+        with:
+          name: Bass-Prism-Pro-Windows-Installer
+          path: dist/Bass-Prism-Pro-*-Setup.exe
+
+  # 32-bit Windows, for older 32-bit music programs (VST2 + single-file VST3).
+  # Included in releases as Bass-Prism-Pro-<version>-Windows-32bit.zip.
+  windows-32bit:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          submodules: recursive
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: MINGW32
+          update: true
+          install: git make zip file python mingw-w64-i686-gcc
+      - name: Build (VST2 and VST3)
+        run: make -j4 TARGETS="vst2 vst3"
+      - name: Check it really is 32-bit
+        run: |
+          file bin/bass-prism-pro-vst.dll bin/bass-prism-pro.vst3/Contents/x86-win/bass-prism-pro.vst3
+          file bin/bass-prism-pro-vst.dll | grep -q "PE32 executable" || { echo "VST2 is not 32-bit"; exit 1; }
+          file bin/bass-prism-pro.vst3/Contents/x86-win/bass-prism-pro.vst3 | grep -q "PE32 executable" || { echo "VST3 is not 32-bit"; exit 1; }
+      - name: Sound check (must be identical to the MOD version)
+        # the test player must do its maths the same way as the plugin (SSE, not the old x87 unit)
+        run: make check TEST_FLAGS="-static -msse2 -mfpmath=sse"
+      - name: Package
+        run: sh scripts/package.sh windows32
+      - uses: actions/upload-artifact@v5
+        with:
+          name: Bass-Prism-Pro-Windows-32bit
+          path: dist/Bass-Prism-Pro-Windows-32bit
+
+  macos:
+    runs-on: macos-15
+    env:
+      # one download for both Intel and Apple Silicon Macs
+      CFLAGS: -arch x86_64 -arch arm64 -mmacosx-version-min=10.13
+      CXXFLAGS: -arch x86_64 -arch arm64 -mmacosx-version-min=10.13
+      LDFLAGS: -arch x86_64 -arch arm64 -mmacosx-version-min=10.13
+      NOOPT: true
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          submodules: recursive
+      - name: Build
+        run: make -j4
+      - name: Sound check (must be identical to the MOD version)
+        run: make check
+      - name: Package
+        run: sh scripts/package.sh macos
+      - uses: actions/upload-artifact@v5
+        with:
+          name: Bass-Prism-Pro-macOS
+          path: dist/Bass-Prism-Pro-macOS
+      - name: Make the installer (.pkg)
+        run: sh scripts/make-mac-installer.sh
+      - name: Test the installer (install, check, remove)
+        run: |
+          sudo installer -pkg dist/Bass-Prism-Pro-*.pkg -target /
+          for f in /Library/Audio/Plug-Ins/VST3/bass-prism-pro.vst3/Contents/MacOS/bass-prism-pro \
+                   /Library/Audio/Plug-Ins/CLAP/bass-prism-pro.clap/Contents/MacOS/bass-prism-pro; do
+              test -f "$f" || { echo "missing: $f"; exit 1; }
+              lipo "$f" -verify_arch x86_64 arm64
+              codesign --verify "$(dirname "$(dirname "$(dirname "$f")")")"
+              echo "installed OK: $f"
+          done
+          sudo rm -rf /Library/Audio/Plug-Ins/VST3/bass-prism-pro.vst3 /Library/Audio/Plug-Ins/CLAP/bass-prism-pro.clap
+          sudo pkgutil --forget com.hlg-audio-labs.bass-prism-pro.vst3
+          sudo pkgutil --forget com.hlg-audio-labs.bass-prism-pro.clap
+      - uses: actions/upload-artifact@v5
+        with:
+          name: Bass-Prism-Pro-macOS-Installer
+          path: dist/Bass-Prism-Pro-*.pkg
+
+  # When "Run workflow" is pressed with a version: put the tested downloads on the Releases page.
+  release:
+    if: github.event_name == 'workflow_dispatch' && inputs.release_version != ''
+    needs: [linux, windows, windows-32bit, macos]
+    runs-on: ubuntu-22.04
+    permissions:
+      contents: write
+    env:
+      RELEASE_VERSION: ${{ inputs.release_version }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v8
+        with:
+          path: artifacts
+      - name: Collect the files
+        run: |
+          V="$RELEASE_VERSION"
+          echo "$V" | grep -Eq '^[0-9]+(\.[0-9]+){1,2}$' || { echo "the version must look like 1.0 or 1.0.1"; exit 1; }
+          mkdir -p release
+          cp artifacts/Bass-Prism-Pro-Windows-Installer/*.exe release/
+          cp artifacts/Bass-Prism-Pro-macOS-Installer/*.pkg release/
+          (cd artifacts && zip -qr "../release/Bass-Prism-Pro-$V-Linux-x64.zip" Bass-Prism-Pro-Linux-x64)
+          (cd artifacts && zip -qr "../release/Bass-Prism-Pro-$V-Windows-x64.zip" Bass-Prism-Pro-Windows-x64)
+          (cd artifacts && zip -qr "../release/Bass-Prism-Pro-$V-macOS.zip" Bass-Prism-Pro-macOS)
+          (cd artifacts && zip -qr "../release/Bass-Prism-Pro-$V-Windows-32bit.zip" Bass-Prism-Pro-Windows-32bit)
+          ls -la release
+      - name: Make the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V="$RELEASE_VERSION"
+          test -f "docs/release-notes/$V.md" || { echo "no release notes for $V (docs/release-notes/$V.md)"; exit 1; }
+          ls release | grep -q -- "-$V-Setup.exe" || { echo "the installers say another version than $V"; exit 1; }
+          gh release create "v$V" release/* \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "Bass Prism Pro $V" \
+            --notes-file "docs/release-notes/$V.md"
