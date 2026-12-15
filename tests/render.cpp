@@ -47,12 +47,12 @@ enum { P_FEED, P_INGAIN, P_GATEON, P_GATETHR, P_LOWMUTE, P_LOWCOMP, P_LOWLEVEL, 
        P_HIGHMUTE, P_HIGHDRIVE, P_HIGHLEVEL, P_LOWMID, P_MIDHIGH, P_EQON, P_EQ100, P_EQ250, P_EQ500, P_EQ1000,
        P_EQ1500, P_EQ5000, P_CABON, P_CABLOW, P_OUTPUT, P_BYPASS, P_COUNT,
        P_IR = 100 };   // P_IR is not a knob: value 0 = no cabinet file, 1 or 2 = test cabinet 1 or 2
-static const float kMin[P_COUNT] = { 0, -12, 0, -80, 0, 0, -48, 0, 0, -48, 0, 0, -48, 70, 100,
-                                     0, -12, -12, -12, -12, -12, -12, 0, 0, 0, 0 };
-static const float kMax[P_COUNT] = { 1, 12, 1, -20, 1, 100, 0, 1, 100, 0, 1, 100, 0, 400, 2000,
-                                     1, 12, 12, 12, 12, 12, 12, 1, 1, 100, 1 };
+static const float kMin[P_COUNT] = { 0, -48, 0, -96, 0, 0, -48, 0, 0, -48, 0, 0, -48, 70, 100,
+                                     0, -12, -12, -12, -12, -12, -12, 0, 0, -48, 0 };
+static const float kMax[P_COUNT] = { 1, 12, 1, 0, 1, 100, 0, 1, 100, 0, 1, 100, 0, 400, 2000,
+                                     1, 12, 12, 12, 12, 12, 12, 1, 1, 12, 1 };
 static const float kDef[P_COUNT] = { 0, 0, 0, -60, 0, 50, -12, 0, 50, -12, 0, 50, -12, 200, 800,
-                                     0, 0, 0, 0, 0, 0, 0, 1, 0, 70, 0 };
+                                     0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0 };
 
 // the MOD version has two audio ports and two message ports before the controls, in the same order
 static int lv2Port(int p)
@@ -152,13 +152,13 @@ static std::vector<std::vector<Move>> makeScenes()
     std::vector<std::vector<Move>> s;
     s.push_back({});  // 1: all knobs at their defaults
     s.push_back({ { 0, P_LOWCOMP, 100 }, { 0, P_LOWLEVEL, 0 }, { 0, P_MIDDRIVE, 100 }, { 0, P_MIDLEVEL, 0 },
-                  { 0, P_HIGHDRIVE, 100 }, { 0, P_HIGHLEVEL, 0 }, { 0, P_OUTPUT, 100 }, { 0, P_FEED, 1 } });
+                  { 0, P_HIGHDRIVE, 100 }, { 0, P_HIGHLEVEL, 0 }, { 0, P_OUTPUT, 12 }, { 0, P_FEED, 1 } });
     s.push_back({ { 0, P_LOWCOMP, 0 }, { 0, P_LOWLEVEL, -6 }, { 0, P_MIDDRIVE, 0 }, { 0, P_MIDLEVEL, -30 },
                   { 0, P_HIGHDRIVE, 0 }, { 0, P_HIGHLEVEL, -48 }, { 0, P_LOWMID, 70 }, { 0, P_MIDHIGH, 2000 },
-                  { 0, P_OUTPUT, 30 } });
+                  { 0, P_OUTPUT, -12 } });
     s.push_back({ { 0, P_LOWCOMP, 25 }, { 0, P_MIDDRIVE, 75 }, { 0, P_HIGHDRIVE, 33 }, { 0, P_LOWMID, 120 },
                   { 0, P_MIDHIGH, 500 }, { 0, P_LOWLEVEL, -3 }, { 0, P_MIDLEVEL, -20 }, { 0, P_HIGHLEVEL, -9 } });
-    // 5: knobs moving while playing (splits, drives, mutes, feed, bypass)
+    // 5: knobs moving while playing (splits, drives, Output, mutes, feed, bypass)
     std::vector<Move> m;
     for (int b = 0; b < 1200; b += 40) {
         const int k = b / 40;
@@ -167,7 +167,7 @@ static std::vector<std::vector<Move>> makeScenes()
         m.push_back({ b, P_MIDDRIVE, (float)((k * 13) % 101) });
         m.push_back({ b, P_HIGHDRIVE, (float)((k * 29) % 101) });
         m.push_back({ b, P_LOWCOMP, (float)((k * 17) % 101) });
-        m.push_back({ b, P_OUTPUT, 40.0f + (float)((k * 11) % 61) });
+        m.push_back({ b, P_OUTPUT, -48.0f + (float)((k * 11) % 61) });   // -48..+12 dB
         m.push_back({ b, P_FEED, (float)(k % 3 == 1) });
         m.push_back({ b, P_LOWMUTE, (float)(k % 5 == 2) });
         m.push_back({ b, P_MIDMUTE, (float)(k % 7 == 3) });
@@ -193,14 +193,22 @@ static std::vector<std::vector<Move>> makeScenes()
     s.push_back(c);
 
     // ---- Pro controls
-    // 10, 11: Input at -12 and +12 dB
-    s.push_back({ { 0, P_INGAIN, -12 } });
+    // 10-12: Input at -48, -24 and +12 dB
+    s.push_back({ { 0, P_INGAIN, -48 } });
+    s.push_back({ { 0, P_INGAIN, -24 } });
     s.push_back({ { 0, P_INGAIN, 12 } });
-    // 12-14: gate on at -80, -60 and -20 dB (the quiet passages make it close)
-    s.push_back({ { 0, P_GATEON, 1 }, { 0, P_GATETHR, -80 } });
-    s.push_back({ { 0, P_GATEON, 1 } });
+    // 13: Input and Output set to 0 dB by hand (must equal scene 1)
+    s.push_back({ { 0, P_INGAIN, 0 }, { 0, P_OUTPUT, 0 } });
+    // 14-17: gate on at -96, -60, -20 and 0 dB (the quiet passages make it close)
+    s.push_back({ { 0, P_GATEON, 1 }, { 0, P_GATETHR, -96 } });
+    s.push_back({ { 0, P_GATEON, 1 }, { 0, P_GATETHR, -60 } });
     s.push_back({ { 0, P_GATEON, 1 }, { 0, P_GATETHR, -20 } });
-    // 15-17: EQ on, all bands up / all down / mixed
+    s.push_back({ { 0, P_GATEON, 1 }, { 0, P_GATETHR, 0 } });
+    // 18-20: Output at -48, -12 and +12 dB
+    s.push_back({ { 0, P_OUTPUT, -48 } });
+    s.push_back({ { 0, P_OUTPUT, -12 } });
+    s.push_back({ { 0, P_OUTPUT, 12 } });
+    // 21-23: EQ on, all bands up / all down / mixed
     {
         std::vector<Move> e1 = { { 0, P_EQON, 1 } }, e2 = e1, e3 = e1;
         const float mixed[6] = { 6.5f, -3, 9, -12, 4.25f, -7.5f };
@@ -211,20 +219,21 @@ static std::vector<std::vector<Move>> makeScenes()
         }
         s.push_back(e1); s.push_back(e2); s.push_back(e3);
     }
-    // 18: EQ off with the bands moved (must still match)
+    // 24: EQ off with the bands moved (must still match)
     {
         std::vector<Move> e;
         for (int i = 0; i < 6; ++i) e.push_back({ 0, P_EQ100 + i, (float)(i % 2 ? -9 : 11) });
         s.push_back(e);
     }
-    // 19: everything Pro moving while playing
+    // 25: everything Pro moving while playing
     {
         std::vector<Move> v;
         for (int b = 0; b < 1400; b += 35) {
             const int k = b / 35;
-            v.push_back({ b, P_INGAIN, -12.0f + (float)((k * 7) % 25) });
+            v.push_back({ b, P_INGAIN, -48.0f + (float)((k * 7) % 61) });
             v.push_back({ b, P_GATEON, (float)(k % 6 != 2) });
-            v.push_back({ b, P_GATETHR, -80.0f + (float)((k * 13) % 61) });
+            v.push_back({ b, P_GATETHR, -96.0f + (float)((k * 13) % 97) });
+            v.push_back({ b, P_OUTPUT, -48.0f + (float)((k * 17) % 61) });
             v.push_back({ b + 5, P_EQON, (float)(k % 5 != 3) });
             for (int i = 0; i < 6; ++i) v.push_back({ b + 10, P_EQ100 + i, -12.0f + (float)(((k + 1) * (i + 3) * 5) % 25) });
             v.push_back({ b + 15, P_CABON, (float)(k % 7 != 4) });
@@ -237,7 +246,7 @@ static std::vector<std::vector<Move>> makeScenes()
         }
         s.push_back(v);
     }
-    // 20: cabinet + EQ + gate together
+    // 26: cabinet + EQ + gate together
     s.push_back({ { 0, P_IR, 2 }, { 0, P_EQON, 1 }, { 0, P_EQ100, 4 }, { 0, P_EQ500, -6 }, { 0, P_EQ5000, -9 },
                   { 0, P_GATEON, 1 }, { 0, P_GATETHR, -50 }, { 0, P_INGAIN, 5 }, { 0, P_MIDDRIVE, 80 } });
     return s;
@@ -648,10 +657,12 @@ static int compareFiles(const char* pa, const char* pb, int scenes)
     const bool cabHeard = std::memcmp(&b[0], &b[5 * n], n * sizeof(float)) != 0;
     const bool offClean = std::memcmp(&b[0], &b[7 * n], n * sizeof(float)) == 0;
     if (!cabHeard || !offClean) { printf("RESULT: cabinet test failed (heard: %d, off is clean: %d)\n", cabHeard, offClean); return 1; }
-    // Pro: scenes 10-17 must really change the sound, scene 18 (EQ off, bands moved) must equal scene 1
-    for (int k = 9; k <= 16; ++k)
-        if (std::memcmp(&b[0], &b[k * n], n * sizeof(float)) == 0) { printf("RESULT: scene %d has no effect\n", k + 1); return 1; }
-    if (std::memcmp(&b[0], &b[17 * n], n * sizeof(float)) != 0) { printf("RESULT: EQ off is not clean\n"); return 1; }
+    // Pro: scenes 10-12 and 14-23 must really change the sound; scene 13 (Input and Output at 0 dB) and
+    // scene 24 (EQ off, bands moved) must equal scene 1
+    for (int k = 9; k <= 22; ++k)
+        if (k != 12 && std::memcmp(&b[0], &b[k * n], n * sizeof(float)) == 0) { printf("RESULT: scene %d has no effect\n", k + 1); return 1; }
+    if (std::memcmp(&b[0], &b[12 * n], n * sizeof(float)) != 0) { printf("RESULT: 0 dB Input/Output is not neutral\n"); return 1; }
+    if (std::memcmp(&b[0], &b[23 * n], n * sizeof(float)) != 0) { printf("RESULT: EQ off is not clean\n"); return 1; }
     if (worst == 0) { printf("RESULT: IDENTICAL\n"); return 0; }
     printf("RESULT: NOT identical, biggest difference %.3g (%.1f dBFS)\n", worst, 20.0 * std::log10(worst));
     return 1;
