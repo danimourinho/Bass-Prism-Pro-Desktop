@@ -12,7 +12,7 @@ cp -R "$SRC/bass-prism-pro.clap" "$WORK/clap/"
 cp -R "$SRC/Bass Prism Pro Link.app" "$WORK/link/"
 
 # one small package per plugin format
-# (plus Bass Prism Pro Link, the little helper for the TONE3000 button)
+# (plus Bass Prism Pro Link, the little helper for Browse TONE3000)
 for fmt in vst3 clap link; do
     case $fmt in
         vst3) DEST=/Library/Audio/Plug-Ins/VST3 ;;

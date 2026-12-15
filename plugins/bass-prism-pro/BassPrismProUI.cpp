@@ -7,6 +7,7 @@
 #include "T3KArt.hpp"
 #include "T3KLink.hpp"
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -57,9 +58,15 @@ static const float kFootX = 333.785f, kFootY = 426.757f, kFootSize = 54.869f;
 static const float kIrX = 652.024f, kIrY = 295.682f, kIrSize = 48.772f;
 static const float kIrNameCX = 676.0f, kIrNameY = 346.7f, kIrNameW = 80.0f, kIrNameH = 11.0f;
 
-// TONE3000: the "Browse TONE3000" button under the cabinet buttons, and the block that shows a TONE3000 IR
-// (bottom right, next to the footswitch). Both sit on empty parts of the face.
-static const float kT3kBtnX = 506.0f, kT3kBtnY = 368.0f, kT3kBtnW = 198.0f, kT3kBtnH = 24.0f;
+// the menu of CAB IR SELECT, just above the button
+static const float kMenuX = 404.0f, kMenuW = 304.0f, kMenuBottom = 291.0f, kMenuRowH = 22.0f, kMenuActionH = 27.0f;
+static const int kMenuRows = 8;   // IRs shown at once
+enum { kOnFiles = 1000000, kOnTone };
+// TONE3000: the block that shows a TONE3000 IR, or what the link is doing (bottom right, next to the footswitch, on an
+// empty part of the face). The block of a loaded IR fades out this long after the mouse leaves it; pointing at its
+// place brings it back
+static const double kBlockStay = 5.0, kBlockFadeOut = 0.8, kBlockFadeIn = 0.15;   // seconds
+static const double kMouseGone = 15.0;   // no mouse movement for so long: the mouse may have left the window unnoticed
 static const float kBlockX = 452.0f, kBlockY = 410.0f, kBlockW = 236.0f, kBlockH = 74.0f;
 // the welcome window (shown before signing in) and the tone details window
 static const float kSplashX = 150.0f, kSplashY = 118.0f, kSplashW = 420.0f, kSplashH = 250.0f;
@@ -107,7 +114,6 @@ struct Box {
 };
 
 // where the parts of the TONE3000 windows are (face units), used for both drawing and clicking
-static const Box kT3kButton = { kT3kBtnX, kT3kBtnY, kT3kBtnW, kT3kBtnH };
 static const Box kBlock = { kBlockX, kBlockY, kBlockW, kBlockH };
 static const Box kBlockAction = { kBlockX + kBlockW - 58.0f, kBlockY + kBlockH - 22.0f, 52.0f, 17.0f };
 static const Box kSplashClose = { kSplashX + kSplashW - 28.0f, kSplashY + 6.0f, 22.0f, 22.0f };
@@ -170,7 +176,10 @@ protected:
     void uiFileBrowserSelected(const char* filename) override
     {
         if (filename == nullptr) return;
-        loadCab(filename);
+        const std::string picked = filename, copy = T3K::addToLibrary(picked);   // keep a copy, so it stays in the IR menu
+        const size_t slash = picked.find_last_of("/\\");
+        if (slash != std::string::npos) fPickedDir = picked.substr(0, slash + 1);
+        loadCab(copy.empty() ? picked.c_str() : copy.c_str());
     }
 
     // a few times a second: the TONE3000 link checks for the browser's answer and for finished downloads
@@ -187,6 +196,7 @@ protected:
         }
         const std::string msg = fT3k.message();
         if (ph != fShownPhase || msg != fShownMsg) { fShownPhase = ph; fShownMsg = msg; repaint(); }
+        fadeBlock();
     }
 
     void onNanoDisplay() override
@@ -232,7 +242,6 @@ protected:
         if (fIrDown) drawImage(fIrDownImg, kIrX * s, kIrY * s, kIrSize * s, kIrSize * s);
 
         drawCabName(s);
-        drawT3kButton(s);
         drawT3kBlock(s);
 
         // the control under the mouse (or being moved) shows its value in a small box under it
@@ -240,7 +249,8 @@ protected:
         else if (fDrag >= 0) drawValueBox(s, (uint32_t)fDrag, false);
         else if (fHover >= 0) drawValueBox(s, (uint32_t)fHover, false);
 
-        if (fWindow == kSplashWindow) drawSplash(s);
+        if (fWindow == kMenuWindow) drawMenu(s);
+        else if (fWindow == kSplashWindow) drawSplash(s);
         else if (fWindow == kInfoWindow) drawInfo(s);
     }
 
@@ -248,7 +258,7 @@ protected:
     {
         const float s = scale();
         const float mx = ev.pos.getX() / s, my = ev.pos.getY() / s;
-        // a TONE3000 window is open: it takes every click
+        // a menu or window is open: it takes every click
         if (fWindow != kNoWindow) {
             if (ev.press && ev.button == 1) clickWindow(mx, my);
             return true;
@@ -259,10 +269,10 @@ protected:
         if (ev.button != 1) return false;
 
         if (!ev.press) {
-            if (fIrDown) {   // IR button released: open the file window
+            if (fIrDown) {   // IR button released: open its menu
                 fIrDown = false;
                 repaint();
-                if (onIr) browseCab();
+                if (onIr) openMenu();
                 return true;
             }
             if (fFootDown) { fFootDown = false; repaint(); return true; }
@@ -323,6 +333,12 @@ protected:
     bool onMotion(const MotionEvent& ev) override
     {
         const float s = scale();
+        fMouseTime = now();
+        fOnBlock = fWindow == kNoWindow && fDrag < 0 && kBlock.has(ev.pos.getX() / s, ev.pos.getY() / s);
+        if (fWindow == kMenuWindow) {
+            const int h = menuAt(ev.pos.getX() / s, ev.pos.getY() / s);
+            if (h != fMenuHover) { fMenuHover = h; repaint(); }
+        }
         if (fWindow != kNoWindow) return true;
         if (fDrag < 0) {
             // not moving anything: just follow which control the mouse is over
@@ -376,6 +392,12 @@ protected:
     bool onScroll(const ScrollEvent& ev) override
     {
         const float s = scale();
+        if (fWindow == kMenuWindow) {   // scroll the IR menu
+            fMenuTop = std::max(0, std::min(std::max(0, (int)fIrs.size() - kMenuRows), fMenuTop - (ev.delta.getY() > 0 ? 1 : -1)));
+            fMenuHover = menuAt(ev.pos.getX() / s, ev.pos.getY() / s);
+            repaint();
+            return true;
+        }
         if (fWindow == kInfoWindow) {   // scroll the MODEL list
             const int rows = (int)fTone.models.size(), maxTop = std::max(0, rows - 7);
             fListTop = std::max(0, std::min(maxTop, fListTop - (ev.delta.getY() > 0 ? 1 : -1)));
@@ -405,9 +427,15 @@ private:
     bool fToneImgDirty = false;
     T3K::ToneInfo fTone;
     std::string fToneModel;                    // the IR (model) of that tone that is loaded
+    float fBlockAlpha = 1.0f;                  // how visible the block is (1 = fully, 0 = faded out)
+    double fBlockTime = 0, fMouseTime = 0, fFadeTime = 0;   // when the block was last needed, the mouse moved, the fade ran
+    bool fOnBlock = false;                     // the mouse is over the block
     bool fToneShown = false;                   // the cabinet file came from TONE3000
     bool fToneMissing = false;                 // ...but it is not on this computer (project from another computer)
-    enum { kNoWindow, kSplashWindow, kInfoWindow } fWindow = kNoWindow;
+    enum { kNoWindow, kMenuWindow, kSplashWindow, kInfoWindow } fWindow = kNoWindow;
+    std::vector<T3K::IrItem> fIrs;             // the IRs in the menu of the IR button
+    int fMenuTop = 0, fMenuHover = -1;         // first IR shown, and the part under the mouse
+    std::string fPickedDir;                    // the folder of the last file picked with "Browse your files"
     int fListTop = 0;                          // first IR shown in the MODEL list
     T3K::Link::Phase fShownPhase = T3K::Link::kIdle;
     std::string fShownMsg;
@@ -470,7 +498,9 @@ private:
         opts.title = "Bass Prism Pro: pick a cabinet IR (.wav)";
         std::string dir;
         const size_t slash = fCabPath.find_last_of("/\\");
-        if (slash != std::string::npos) { dir = fCabPath.substr(0, slash + 1); opts.startDir = dir.c_str(); }
+        if (!fPickedDir.empty()) dir = fPickedDir;
+        else if (slash != std::string::npos && !fToneShown && fCabPath.compare(0, slash, T3K::libraryDir()) != 0) dir = fCabPath.substr(0, slash + 1);
+        if (!dir.empty()) opts.startDir = dir.c_str();
         openFileBrowser(opts);
     }
 
@@ -687,6 +717,7 @@ private:
         std::string toneId, modelId;
         fToneShown = !fCabPath.empty() && T3K::parseIrPath(fCabPath, toneId, modelId);
         if (!fToneShown) return;
+        showBlock();
         fToneModel = modelId;
         fToneMissing = !T3K::fileExists(fCabPath);
         if (!T3K::loadTone(toneId, fTone)) {   // a project from another computer: only the numbers are known
@@ -712,6 +743,27 @@ private:
 
     std::string toneTitle() const { return fTone.title.empty() ? std::string("TONE3000 tone") : fTone.title; }
 
+    static double now()   // seconds
+    {
+        return std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count();
+    }
+
+    void showBlock() { fBlockAlpha = 1.0f; fBlockTime = now(); }
+
+    // the block of a loaded IR fades out when nobody looks at it. Messages never fade: they need an answer
+    void fadeBlock()
+    {
+        const double t = now(), dt = t - fFadeTime;
+        fFadeTime = t;
+        if (!fToneShown || dt > 1.0) return;
+        const bool hover = fOnBlock && t - fMouseTime < kMouseGone;
+        if (hover || fToneMissing || fWindow == kInfoWindow || fShownPhase != T3K::Link::kIdle) fBlockTime = t;
+        const bool show = t - fBlockTime < kBlockStay;
+        const float a = show ? std::min(1.0f, fBlockAlpha + (float)(dt / kBlockFadeIn))
+                             : std::max(0.0f, fBlockAlpha - (float)(dt / kBlockFadeOut));
+        if (a != fBlockAlpha) { fBlockAlpha = a; repaint(); }
+    }
+
     bool linkBusy() const
     {
         const T3K::Link::Phase ph = fT3k.phase();
@@ -727,10 +779,9 @@ private:
         repaint();
     }
 
-    // clicks on the face's TONE3000 parts; true = handled
+    // clicks on the TONE3000 block; true = handled
     bool clickT3k(float x, float y)
     {
-        if (kT3kButton.has(x, y)) { startBrowse(); return true; }
         const T3K::Link::Phase ph = fT3k.phase();
         const bool status = ph == T3K::Link::kBrowser || ph == T3K::Link::kWorking
                          || (ph == T3K::Link::kFailed && !fT3k.message().empty());
@@ -742,8 +793,9 @@ private:
             return true;
         }
         if (!status && fToneShown && kBlock.has(x, y)) {
+            if (fBlockAlpha < 0.5f) { showBlock(); repaint(); return true; }   // faded out: only bring it back
             if (fToneMissing) { fT3k.clear(); fT3k.load(fTone.id, fToneModel); }   // get it again
-            else fWindow = kInfoWindow;
+            else { fWindow = kInfoWindow; fHover = -1; }
             repaint();
             return true;
         }
@@ -752,6 +804,7 @@ private:
 
     void clickWindow(float x, float y)
     {
+        if (fWindow == kMenuWindow) { clickMenu(x, y); return; }
         if (fWindow == kSplashWindow) {
             if (kSplashClose.has(x, y)) fWindow = kNoWindow;
             else if (kSplashGo.has(x, y)) { fWindow = kNoWindow; fT3k.clear(); fT3k.browse(); }
@@ -887,21 +940,91 @@ private:
         }
     }
 
-    // "Browse TONE3000" under the cabinet buttons (the T3K mark: it opens the TONE3000 Select page)
-    void drawT3kButton(float s)
+    // the menu of the IR button: the IRs on this computer, then "Browse your files" and "Browse TONE3000"
+    int menuRows() const { return std::max(1, std::min(kMenuRows, (int)fIrs.size())); }
+    Box menuBox() const { const float h = menuRows() * kMenuRowH + 2 * kMenuActionH + 20.0f; return { kMenuX, kMenuBottom - h, kMenuW, h }; }
+    Box menuList() const { const Box b = menuBox(); return { b.x + 6.0f, b.y + 6.0f, b.w - 12.0f, menuRows() * kMenuRowH }; }
+    Box menuFiles() const { const Box l = menuList(); return { l.x, l.y + l.h + 8.0f, l.w, kMenuActionH }; }
+    Box menuTone() const { const Box f = menuFiles(); return { f.x, f.y + f.h, f.w, kMenuActionH }; }
+
+    // the part of the menu at this point: 0, 1, 2... = an IR, kOnFiles, kOnTone, or -1
+    int menuAt(float x, float y) const
     {
-        const Box& b = kT3kButton;
+        if (menuFiles().has(x, y)) return kOnFiles;
+        if (menuTone().has(x, y)) return kOnTone;
+        const Box l = menuList();
+        if (!l.has(x, y)) return -1;
+        const int i = fMenuTop + (int)((y - l.y) / kMenuRowH);
+        return i < (int)fIrs.size() ? i : -1;
+    }
+
+    void openMenu()
+    {
+        fIrs = T3K::listIrs();
+        fMenuTop = 0;
+        for (size_t i = 0; i < fIrs.size(); ++i)
+            if (fIrs[i].path == fCabPath) fMenuTop = (int)i - kMenuRows / 2;
+        fMenuTop = std::max(0, std::min(fMenuTop, (int)fIrs.size() - kMenuRows));
+        fMenuHover = -1;
+        fHover = -1;
+        fWindow = kMenuWindow;
+        repaint();
+    }
+
+    void clickMenu(float x, float y)
+    {
+        const int at = menuAt(x, y);
+        if (at < 0 && menuBox().has(x, y)) return;   // between the rows
+        fWindow = kNoWindow;
+        repaint();
+        if (at == kOnFiles) browseCab();
+        else if (at == kOnTone) startBrowse();
+        else if (at >= 0) { const std::string path = fIrs[(size_t)at].path; loadCab(path.c_str()); }
+    }
+
+    void menuHighlight(float s, const Box& b, float alpha)
+    {
         beginPath();
-        roundedRect(b.x * s, b.y * s, b.w * s, b.h * s, b.h / 2 * s);
-        fillColor(Color(14, 14, 15, 0.88f));
+        roundedRect(b.x * s, (b.y + 1.0f) * s, b.w * s, (b.h - 2.0f) * s, 4.0f * s);
+        fillColor(Color(200, 182, 148, alpha));
         fill();
-        strokeColor(Color(200, 182, 148, 0.5f));
-        strokeWidth(1.0f * s);
-        stroke();
-        const float mh = 11.0f;
-        const float mw = drawMark(s, b.x + 12.0f, b.y + (b.h - mh) / 2, mh);
-        label(s, b.x + 12.0f + mw + 8.0f, b.y + b.h / 2 + 0.5f, "BROWSE TONE3000", 10.5f, Color(232, 222, 200), ALIGN_LEFT,
-              b.w - mw - 28.0f);
+    }
+
+    void drawMenu(float s)
+    {
+        panel(s, menuBox(), 8.0f, 0.97f);
+        const Box l = menuList(), f = menuFiles(), t = menuTone();
+        const int count = (int)fIrs.size();
+        const bool scrolls = count > kMenuRows;
+        if (count == 0) label(s, l.x + 8.0f, l.y + l.h / 2, "No IRs yet", 11.5f, Color(150, 144, 132), ALIGN_LEFT, l.w - 20.0f);
+        for (int r = 0; r < kMenuRows && fMenuTop + r < count; ++r) {
+            const int i = fMenuTop + r;
+            const T3K::IrItem& it = fIrs[(size_t)i];
+            const bool cur = it.path == fCabPath;
+            const Box row = { l.x, l.y + r * kMenuRowH, l.w - (scrolls ? 10.0f : 0.0f), kMenuRowH };
+            if (cur || fMenuHover == i) menuHighlight(s, row, cur ? 0.28f : 0.14f);
+            const float my = row.y + row.h / 2 + 0.5f;
+            const bool own = it.tone.empty();
+            label(s, row.x + 10.0f, my, it.name, 11.5f, cur ? Color(250, 242, 224) : Color(222, 214, 198), ALIGN_LEFT,
+                  own ? row.w - 20.0f : row.w * 0.5f - 14.0f);
+            if (!own) label(s, row.x + row.w - 10.0f, my, it.tone, 10.0f, Color(170, 160, 142), ALIGN_RIGHT, row.w * 0.5f - 10.0f);
+        }
+        if (scrolls) {   // where we are in the list
+            const float h = l.h * kMenuRows / count, y = l.y + (l.h - h) * fMenuTop / (count - kMenuRows);
+            beginPath();
+            roundedRect((l.x + l.w - 6.0f) * s, y * s, 4.0f * s, h * s, 2.0f * s);
+            fillColor(Color(200, 182, 148, 0.5f));
+            fill();
+        }
+        beginPath();
+        rect(l.x * s, (f.y - 4.5f) * s, l.w * s, 1.0f * s);
+        fillColor(Color(200, 182, 148, 0.35f));
+        fill();
+        if (fMenuHover == kOnFiles) menuHighlight(s, f, 0.14f);
+        if (fMenuHover == kOnTone) menuHighlight(s, t, 0.14f);
+        label(s, f.x + 10.0f, f.y + f.h / 2 + 0.5f, "Browse your files...", 12.0f, Color(240, 232, 214), ALIGN_LEFT, f.w - 20.0f);
+        label(s, t.x + 10.0f, t.y + t.h / 2 + 0.5f, "Browse TONE3000", 12.0f, Color(240, 232, 214), ALIGN_LEFT, t.w - 70.0f);
+        drawMark(s, t.x + t.w - 10.0f - 11.0f * 2.94f, t.y + (t.h - 11.0f) / 2, 11.0f);
     }
 
     // bottom right: what the link is doing, or the TONE3000 IR that is loaded
@@ -925,7 +1048,16 @@ private:
                   10.0f, Color(200, 182, 148), ALIGN_RIGHT, kBlockAction.w);
             return;
         }
-        if (!fToneShown) return;
+        if (!fToneShown || fBlockAlpha <= 0.0f) return;
+        save();
+        globalAlpha(fBlockAlpha);
+        drawToneBlock(s);
+        restore();
+    }
+
+    void drawToneBlock(float s)
+    {
+        const Box& b = kBlock;
         panel(s, b, 5.0f, 0.88f);
         const Box pic = { b.x + 6.0f, b.y + 6.0f, b.h - 12.0f, b.h - 12.0f };
         tonePicture(s, pic);

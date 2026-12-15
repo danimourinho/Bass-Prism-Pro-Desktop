@@ -34,7 +34,7 @@ if [ "$1" = macos ]; then
         lipo "$f" -verify_arch x86_64 arm64
     done
 fi
-# Bass Prism Pro Link: the little helper for the TONE3000 button (Linux needs none)
+# Bass Prism Pro Link: the little helper for Browse TONE3000 (Linux needs none)
 [ "$1" = windows ] && cp bin/bass-prism-pro-link.exe "$OUT/bass-prism-pro-link.exe"
 [ "$1" = macos ] && cp -R "bin/Bass Prism Pro Link.app" "$OUT/"
 cp LICENSE "$OUT/LICENSE.txt"
