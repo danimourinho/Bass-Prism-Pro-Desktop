@@ -33,7 +33,7 @@ jobs:
         with:
           submodules: recursive
       - name: Install the checking tools
-        run: sudo apt-get update && sudo apt-get install -y shellcheck clang-tidy mingw-w64 python3-pil curl
+        run: sudo apt-get update && sudo apt-get install -y shellcheck clang-tidy mingw-w64 python3-pil curl libgl-dev
       - name: Version numbers all say the same
         run: sh scripts/check-version.sh
       - name: Shell scripts (shellcheck)
