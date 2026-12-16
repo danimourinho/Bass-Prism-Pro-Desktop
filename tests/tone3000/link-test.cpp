@@ -29,6 +29,9 @@ int main()
     check("a TONE3000 file is recognised, also from Windows", parseIrPath("C:\\Users\\Jos\xC3\xA9\\TONE3000\\irs\\42\\7.wav", t, m) && t == "42" && m == "7");
     check("any other file is not", !parseIrPath("/home/me/irs/42/7.wav", t, m));
     check("not signed in at first", !signedIn());
+    check("the sign-in token goes to TONE3000", testTokenHost(T3K_SITE "/dl/1"));
+    check("...but never to another server", !testTokenHost("http://example.com/dl/1") && !testTokenHost("http://tone3000.com.example.com/x")
+          && !testTokenHost("http://evil@127.0.0.1/x") && !testTokenHost("ftp://127.0.0.1/x"));
 
     Link l;
     l.browse();

@@ -2,7 +2,7 @@
 // How it works, in short:
 //  1. "Browse TONE3000" opens the TONE3000 web page in the browser (the Select flow, cabinet IRs only).
 //  2. After the player picks an IR, the browser opens bassprismpro://callback?... The small "Bass Prism Pro Link"
-//     helper (installed with the plugin) catches that address and drops it in a file in the TONE3000 folder.
+//     helper (it comes inside the plugin folder; see linkReady) catches that address and drops it in a file in the TONE3000 folder.
 //  3. The pedal face sees that file, signs in with the code in it, downloads the IR (with the curl program that
 //     comes with Windows 10, macOS and Linux), saves it in the TONE3000 folder and loads it as the cabinet.
 // All of this runs on a background thread of the pedal face; the sound engine only ever sees a file path.
@@ -48,6 +48,12 @@ std::vector<IrItem> listIrs();
 std::string addToLibrary(const std::string& path);        // returns the copy ("" = not a WAV file, or it could not be copied)
 void signOut();
 void openInBrowser(const std::string& url);
+// makes sure bassprismpro:// addresses reach Bass Prism Pro Link, setting it up for this computer user when needed
+// (the .zip downloads have no installer); false = the helper is nowhere to be found
+bool linkReady();
+#ifdef T3K_TESTING
+bool testTokenHost(const std::string& url);   // may the sign-in token go to this address?
+#endif
 std::string gearLabel(const std::string& gear);           // "cab" -> "Cab", "amp-cab" -> "Amp + Cab"
 std::string formatLabel(const std::string& format);       // "ir" -> "IR" (also licences: "cc-by" -> "CC BY")
 
