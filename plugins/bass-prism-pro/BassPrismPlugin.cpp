@@ -56,7 +56,7 @@ struct Settings {
     float highLevel;  // 0..100 %
     float lowMid;     // Hz
     float midHigh;    // Hz
-    float output;     // 0..100 %
+    float outDb;      // Output, -48..+12 dB (0 dB = the old 70 %)
     bool  preDriven;  // Feed: false = DI, true = already-distorted input
     bool  bypass;
     bool  muteLow;    // band mute switches (settings screen)
@@ -65,10 +65,10 @@ struct Settings {
     bool  eqOn;       // Pro: 6-band EQ on the summed signal
     float eqDb[6];    // Pro: EQ band gains, -12..+12 dB
     bool  gateOn;     // Pro: noise gate on/off
-    float gateThrDb;  // Pro: gate threshold, -80..-20 dB
+    float gateThrDb;  // Pro: gate threshold, -96..0 dB
     bool  cabOn;      // Pro: cabinet IR on/off
     bool  cabLow;     // Pro: Low band through the cabinet too
-    float inGainDb;   // Pro: input gain, -12..+12 dB
+    float inGainDb;   // Pro: input gain, -48..+12 dB
 };
 
 // Pro: 6-band EQ after the three bands are mixed. The lowest band is a low shelf at 100 Hz,
@@ -489,13 +489,13 @@ public:
         const float highT = s.muteHigh ? 0.0f : clampf(s.highLevel, 0.0f, 3000.0f) * 0.0125f;
         const float mdT = clampf(s.midDrive * 0.01f, 0.0f, 1.0f);
         const float hdT = clampf(s.highDrive * 0.01f, 0.0f, 1.0f);
-        const float outT = clampf(s.output, 0.0f, 100.0f) * 0.0142857f;
+        const float outT = (70.0f * 0.0142857f) * std::pow(10.0f, clampf(s.outDb, -48.0f, 12.0f) * 0.05f);   // 0 dB = exactly the old 70 %
         const float bypT = s.bypass ? 1.0f : 0.0f;
         const float feedT = s.preDriven ? 1.0f : 0.0f;
-        const float inGT = std::pow(10.0f, clampf(s.inGainDb, -12.0f, 12.0f) * 0.05f);
+        const float inGT = std::pow(10.0f, clampf(s.inGainDb, -48.0f, 12.0f) * 0.05f);
         if (fFirst) fInG = inGT;
         const bool gateOn = s.gateOn;
-        const float gateOpenThr = std::pow(10.0f, clampf(s.gateThrDb, -80.0f, -20.0f) * 0.05f);
+        const float gateOpenThr = std::pow(10.0f, clampf(s.gateThrDb, -96.0f, 0.0f) * 0.05f);
         const float gateCloseThr = gateOpenThr * kGateHyst;
         if (!gateOn) { fGateOpen = true; fGateHold = fGateHoldN; fGateEnv = 0.0f; }
 
@@ -772,7 +772,7 @@ public:
         fParams[kHighLevel] = -12.0f;
         fParams[kLowMidSplit] = 200.0f;
         fParams[kMidHighSplit] = 800.0f;
-        fParams[kOutput] = 70.0f;
+        fParams[kOutput] = 0.0f;
         fParams[kFeed] = 0.0f;
         fParams[kLowMute] = 0.0f;
         fParams[kMidMute] = 0.0f;
@@ -792,7 +792,7 @@ protected:
     const char* getDescription() const override { return "Three-band parallel distortion for bass."; }
     const char* getMaker() const override { return DISTRHO_PLUGIN_BRAND; }
     const char* getLicense() const override { return "MIT"; }
-    uint32_t getVersion() const override { return d_version(2, 6, 0); } // desktop: shows 2.6, the same as the MOD version
+    uint32_t getVersion() const override { return d_version(2, 7, 0); } // desktop: shows 2.7, the same as the MOD version
     int64_t getUniqueId() const override { return d_cconst('B', 'P', 'r', 'P'); }
 
     void initParameter(uint32_t index, Parameter& p) override
@@ -834,8 +834,8 @@ protected:
             p.ranges.min = 100.0f; p.ranges.max = 2000.0f; p.ranges.def = 800.0f;
             break;
         case kOutput:
-            p.name = "Output"; p.symbol = "output"; p.unit = "%";
-            p.ranges.min = 0.0f; p.ranges.max = 100.0f; p.ranges.def = 70.0f;
+            p.name = "Output"; p.symbol = "outgain"; p.unit = "dB";
+            p.ranges.min = -48.0f; p.ranges.max = 12.0f; p.ranges.def = 0.0f;
             break;
         case kFeed:
             p.hints |= kParameterIsInteger;
@@ -876,7 +876,7 @@ protected:
             break;
         case kGateThr:
             p.name = "Gate Threshold"; p.symbol = "gatethr"; p.unit = "dB";
-            p.ranges.min = -80.0f; p.ranges.max = -20.0f; p.ranges.def = -60.0f;
+            p.ranges.min = -96.0f; p.ranges.max = 0.0f; p.ranges.def = -60.0f;
             break;
         case kCabOn:
             p.hints |= kParameterIsInteger | kParameterIsBoolean;
@@ -890,7 +890,7 @@ protected:
             break;
         case kInGain:
             p.name = "Input Gain"; p.symbol = "ingain"; p.unit = "dB";
-            p.ranges.min = -12.0f; p.ranges.max = 12.0f; p.ranges.def = 0.0f;
+            p.ranges.min = -48.0f; p.ranges.max = 12.0f; p.ranges.def = 0.0f;
             break;
         case kBypass:
             p.initDesignation(kParameterDesignationBypass); // TTL: lv2_enabled, lv2:designation lv2:enabled
@@ -938,7 +938,7 @@ protected:
         s.highLevel = 100.0f * std::pow(10.0f, (fParams[kHighLevel] - 15.0f) * 0.05f);
         s.lowMid = fParams[kLowMidSplit];
         s.midHigh = fParams[kMidHighSplit];
-        s.output = fParams[kOutput];
+        s.outDb = fParams[kOutput];
         s.preDriven = fParams[kFeed] > 0.5f;
         s.bypass = fParams[kBypass] > 0.5f;
         s.muteLow = fParams[kLowMute] > 0.5f;
