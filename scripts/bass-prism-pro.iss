@@ -44,8 +44,16 @@ Name: "clap"; Description: "CLAP plugin (for music programs that use CLAP)"; Typ
 [Files]
 Source: "..\bin\bass-prism-pro.vst3\*"; DestDir: "{commoncf64}\VST3\bass-prism-pro.vst3"; Components: vst3; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "..\bin\bass-prism-pro.clap"; DestDir: "{commoncf64}\CLAP"; Components: clap; Flags: ignoreversion
+; Bass Prism Pro Link: brings TONE3000 sign-ins back from the web browser (see [Registry])
+Source: "..\bin\bass-prism-pro-link.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\LICENSE"; DestDir: "{app}"; DestName: "LICENSE.txt"; Flags: ignoreversion
 Source: "..\THIRD-PARTY.txt"; DestDir: "{app}"; Flags: ignoreversion
+
+[Registry]
+; bassprismpro:// addresses (TONE3000 sends the browser back to one after the player picks an IR) open Bass Prism Pro Link
+Root: HKLM; Subkey: "Software\Classes\bassprismpro"; ValueType: string; ValueName: ""; ValueData: "URL:Bass Prism Pro Link"; Flags: uninsdeletekey
+Root: HKLM; Subkey: "Software\Classes\bassprismpro"; ValueType: string; ValueName: "URL Protocol"; ValueData: ""
+Root: HKLM; Subkey: "Software\Classes\bassprismpro\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\bass-prism-pro-link.exe"" ""%1"""
 
 [UninstallDelete]
 ; remove the plugin folder itself too, if it is empty after uninstalling

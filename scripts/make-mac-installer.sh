@@ -6,15 +6,18 @@ cd "$(dirname "$0")/.."
 VERSION=2.7
 SRC=dist/Bass-Prism-Pro-macOS
 WORK=build/mac-installer
-rm -rf "$WORK" && mkdir -p "$WORK/vst3" "$WORK/clap" "$WORK/resources"
+rm -rf "$WORK" && mkdir -p "$WORK/vst3" "$WORK/clap" "$WORK/link" "$WORK/resources"
 cp -R "$SRC/bass-prism-pro.vst3" "$WORK/vst3/"
 cp -R "$SRC/bass-prism-pro.clap" "$WORK/clap/"
+cp -R "$SRC/Bass Prism Pro Link.app" "$WORK/link/"
 
 # one small package per plugin format
-for fmt in vst3 clap; do
+# (plus Bass Prism Pro Link, the little helper for Browse TONE3000)
+for fmt in vst3 clap link; do
     case $fmt in
         vst3) DEST=/Library/Audio/Plug-Ins/VST3 ;;
         clap) DEST=/Library/Audio/Plug-Ins/CLAP ;;
+        link) DEST="/Library/Application Support/HLG Audio Labs/Bass Prism Pro" ;;
     esac
     # always install to the standard folder: never "move" the update to another copy found elsewhere
     pkgbuild --analyze --root "$WORK/$fmt" "$WORK/$fmt.plist"

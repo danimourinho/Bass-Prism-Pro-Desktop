@@ -20,6 +20,15 @@ This repo holds the **desktop** versions of Bass Prism Pro:
 
 Mono in, mono out. Free and open source (MIT licence).
 
+<p align="center">
+  <a href="https://www.tone3000.com"><img src="docs/tone3000-logo.png" alt="TONE3000" width="300"></a>
+</p>
+
+**Cabinet IRs from [TONE3000](https://www.tone3000.com), right inside the pedal.** Click **CAB IR SELECT**,
+then **Browse TONE3000**, sign in on [tone3000.com](https://www.tone3000.com) (free), pick any cabinet IR from a huge
+library shared by players around the world, and it loads straight into the CAB section. No downloading,
+unzipping or hunting through folders. [How it works](#cabinet-irs-from-tone3000).
+
 - The MOD version (Dwarf, Duo, Duo X) lives in its own repo:
   [danimourinho/Bass-Prism-Pro](https://github.com/danimourinho/Bass-Prism-Pro).
 - The free Bass Prism (without the Pro extras) is here:
@@ -34,6 +43,7 @@ Mono in, mono out. Free and open source (MIT licence).
 - [The pedal face](#the-pedal-face)
 - [The Pro extras](#the-pro-extras)
 - [The CAB section](#the-cab-section)
+- [Cabinet IRs from TONE3000](#cabinet-irs-from-tone3000)
 - [Download and install](#download-and-install)
 - [Quick-start tips](#quick-start-tips)
 - [Build it yourself](#build-it-yourself)
@@ -89,7 +99,7 @@ The gate listens to your clean input after the Input knob, so it follows your pl
 | 17 | **EQ sliders** | -12 to +12 dB each | 0 dB | 100 Hz, 250 Hz, 500 Hz, 1 kHz, 1.5 kHz, 5 kHz. |
 | 18 | **CAB ON** | on / off | on | Turns the cabinet IR on or off (yellow light). Does nothing until an IR is loaded. |
 | 19 | **LOW THRU CAB** | on / off | off | Off: only Mid and High go through the cabinet. On: all three bands do (blue light). |
-| 20 | **CAB IR SELECT** | a .wav file | none | The speaker cabinet impulse response. Its name is shown under the button. |
+| 20 | **CAB IR SELECT** | a .wav file | none | Opens the menu of cabinet impulse responses (IRs). The name of the loaded one is shown under the button. |
 | 21 | **Output** | -48 to +12 dB | 0 dB | Master volume. 0 dB is neutral. |
 | 22 | **ON / OFF** footswitch | on / off | on | Bypass: passes your dry signal straight through. The blue light is on when the pedal is working. |
 
@@ -151,8 +161,23 @@ Shapes the final tone after the bands are mixed (and after the cabinet).
 
 ## The CAB section
 
-- Click **CAB IR SELECT** to pick a speaker cabinet impulse response (a `.wav` file). Its name appears under
-  the button ("no IR loaded" when there is none). **Right-click** the button, or the name, to take the cabinet out.
+<p align="center">
+  <img src="docs/cab-ir-menu.png" alt="The CAB IR SELECT menu open above the button: a list of IRs (an own file, and a TONE3000 IR with its tone's name on the right), then Browse your files and Browse TONE3000 with the T3K mark" width="720">
+  <br><em>The CAB IR SELECT menu (example IRs).</em>
+</p>
+
+- Click **CAB IR SELECT** to open its menu (the mouse wheel scrolls a long list):
+  - the **list of IRs you already have**: click one to load it;
+  - **Browse your files**: pick a speaker cabinet impulse response (a `.wav` file) from your computer. Bass Prism
+    Pro keeps a copy, so it stays in the list;
+  - **Browse TONE3000**: pick one online, see [Cabinet IRs from TONE3000](#cabinet-irs-from-tone3000).
+- The name of the loaded IR appears under the button ("no IR loaded" when there is none). **Right-click** the
+  button, or the name, to take the cabinet out.
+- Your own IRs are in this folder. Put `.wav` files there yourself to add many at once, or delete the ones you no
+  longer want:
+  - Windows: `%APPDATA%\HLG Audio Labs\Bass Prism Pro\IRs\`
+  - macOS: `~/Library/Application Support/HLG Audio Labs/Bass Prism Pro/IRs/`
+  - Linux: `~/.local/share/hlg-audio-labs/bass-prism-pro/IRs/`
 - By default only the Mid and High bands go through the cabinet, so the low end stays clean and tight.
   Turn on **LOW THRU CAB** to send all three bands through it.
 - Loudness is matched automatically, so changing files does not make the volume jump. No added latency,
@@ -160,9 +185,55 @@ Shapes the final tone after the bands are mixed (and after the cabinet).
 - Most WAV files work: 8, 16, 24 or 32-bit, 32 or 64-bit float, mono or stereo (the first channel is used),
   at any common sample rate. The first 2048 samples are used (about 43 ms at 48 kHz).
 - With no file loaded, or with CAB ON off, the cabinet is skipped completely.
-- Your project remembers *where* the file is, not the file itself. If you move or delete it, the pedal shows
-  "IR file not found" and plays without a cabinet. If the file is not a WAV file, it shows "IR not loaded".
+- Your project remembers *where* the IR is, not the file itself. Files you pick are copied to the folder above, so
+  moving the original does no harm. If the IR is missing, the pedal shows "IR file not found" and plays without a
+  cabinet. If the file is not a WAV file, it shows "IR not loaded".
   Folder and file names with accents (for example `C:\Users\José\IRs`) work on every system.
+
+## Cabinet IRs from TONE3000
+
+<p align="center">
+  <a href="https://www.tone3000.com"><img src="docs/tone3000-logo.png" alt="TONE3000" width="260"></a>
+</p>
+
+[TONE3000](https://www.tone3000.com) is a free online library of tones made and shared by players: amps,
+pedals and thousands of speaker cabinet IRs. Bass Prism Pro is connected to it, so you can try a new cabinet
+in seconds without leaving your music program.
+
+<p align="center">
+  <img src="docs/tone3000-loaded.png" alt="The pedal with a cabinet IR from TONE3000 loaded: next to the footswitch a block with the tone's picture, its name, Cab and IR, the creator, and the T3K mark" width="720">
+  <br><em>A cabinet IR from TONE3000 loaded in the pedal (example tone).</em>
+</p>
+
+1. Click **CAB IR SELECT**, then **Browse TONE3000**.
+2. The first time, a welcome window explains the TONE3000 link. Click **Continue**.
+3. Your web browser opens TONE3000, showing cabinet IRs only. Sign in (free: type your email and the
+   6-digit code TONE3000 sends you), then browse, listen and pick a cabinet.
+4. Your browser asks to open **Bass Prism Pro Link**: allow it (you can tick "always allow").
+5. The IR downloads and loads into the CAB section. The block next to the footswitch shows the tone's picture,
+   name, kind, creator and the T3K mark, and the IR joins the list in the menu. The block fades out 5 seconds after
+   the mouse leaves it. Point at its place to see it again.
+
+<p align="center">
+  <img src="docs/tone3000-details.png" alt="The tone details window: TONE3000 logo, the tone picture, its name, Cab and IR, the creator, the licence, the description, a MODEL list of every IR in the tone, and the buttons View on TONE3000, Browse TONE3000 and Sign out" width="720">
+  <br><em>The tone details window (example tone).</em>
+</p>
+
+- **Click the block** to see the tone's details: its creator, licence and description, and the **MODEL**
+  list with every IR in that tone (many tones have several microphones or positions). Click one to switch.
+  **View on TONE3000** opens the tone's page, **Browse TONE3000** picks another one, and **Sign out** forgets
+  your TONE3000 sign-in on this computer.
+- Your project remembers the IR, like any other cabinet file. The downloaded IRs are kept here:
+  - Windows: `%APPDATA%\HLG Audio Labs\Bass Prism Pro\TONE3000\`
+  - macOS: `~/Library/Application Support/HLG Audio Labs/Bass Prism Pro/TONE3000/`
+  - Linux: `~/.local/share/hlg-audio-labs/bass-prism-pro/TONE3000/`
+- Open the project on another computer and the block says **Not on this computer: click to get it**:
+  one click (and a sign-in, if needed) downloads it again.
+- **Bass Prism Pro Link** is the small helper that brings the sign-in back from your browser to the pedal.
+  The Windows and Mac installers set it up. With the zip downloads: on Windows, double-click
+  `bass-prism-pro-link.exe` once (keep it where it is); on Mac, see `INSTALL.txt`. Linux needs nothing.
+- Only the IRs you pick are downloaded. Each IR stays the work of its creator, under the licence shown in the
+  details window; please respect it. TONE3000 and the TONE3000 logo belong to TONE3000. Powered by TONE3000.
 
 ## The Feed switch: DI or PRE-DRIVEN
 
@@ -182,20 +253,23 @@ page: open the newest green build and scroll down to **Artifacts** (you need to 
 2. Close your music program and run the installer. It is not code-signed, so Windows may say
    "Windows protected your PC": click **More info**, then **Run anyway**.
 3. It puts the VST3 (and, if you keep it ticked, the CLAP) in the standard plugin folders:
-   `C:\Program Files\Common Files\VST3\` and `C:\Program Files\Common Files\CLAP\`.
+   `C:\Program Files\Common Files\VST3\` and `C:\Program Files\Common Files\CLAP\`, and sets up
+   Bass Prism Pro Link for Browse TONE3000.
 4. Open your music program, let it scan for new plugins, and put **Bass Prism Pro** (under HLG Audio Labs)
    on a mono bass track.
 5. To remove it later, use Windows' *Add or remove programs*.
 
 **macOS**
 1. Download `Bass-Prism-Pro-2.7.pkg` (on the Actions page: **Bass-Prism-Pro-macOS-Installer**) and open it.
-   It installs the VST3 (and, if you keep it ticked, the CLAP) into `/Library/Audio/Plug-Ins` for all users.
+   It installs the VST3 (and, if you keep it ticked, the CLAP) into `/Library/Audio/Plug-Ins` for all users,
+   and Bass Prism Pro Link (for Browse TONE3000) into `/Library/Application Support/HLG Audio Labs/Bass Prism Pro/`.
 2. The installer is not notarised by Apple, so the first time macOS refuses to open it: click **Done**,
    open **System Settings > Privacy & Security**, scroll down and click **Open Anyway** next to the
    Bass Prism Pro message, then open the installer again. (On macOS 14 or older you can also right-click the
    installer and choose **Open**.)
 3. To remove it later, delete `/Library/Audio/Plug-Ins/VST3/bass-prism-pro.vst3` and
-   `/Library/Audio/Plug-Ins/CLAP/bass-prism-pro.clap`.
+   `/Library/Audio/Plug-Ins/CLAP/bass-prism-pro.clap` (and the folder
+   `/Library/Application Support/HLG Audio Labs/Bass Prism Pro`).
 
 **Linux (64-bit)**: download the Linux zip. Copy `bass-prism-pro.vst3` into `~/.vst3/` and, for CLAP hosts,
 `bass-prism-pro.clap` into `~/.clap/`.
@@ -231,8 +305,9 @@ How it is put together:
 
 | Folder | What is in it |
 |---|---|
-| `plugins/bass-prism-pro/` | The sound engine (`BassPrismPlugin.cpp`, from the MOD version), the pedal face (`BassPrismProUI.cpp`) and the control list (`DistrhoPluginInfo.h`) |
-| `art/` | The MOD face pictures and the font. `scripts/make-art.py` packs them into the plugin |
+| `plugins/bass-prism-pro/` | The sound engine (`BassPrismPlugin.cpp`, from the MOD version), the pedal face (`BassPrismProUI.cpp`), the TONE3000 link (`T3KLink.cpp`) and the control list (`DistrhoPluginInfo.h`) |
+| `tools/bass-prism-link/` | Bass Prism Pro Link, the small Windows and Mac helper that brings TONE3000 sign-ins back from the browser |
+| `art/` | The MOD face pictures and the font (`scripts/make-art.py` packs them into the plugin), and the official TONE3000 logos in `art/tone3000/` (`scripts/make-t3k-art.py`) |
 | `tests/` | The sound check |
 | `scripts/` | Packaging, the Windows (Inno Setup) and Mac (.pkg) installers, and `unpack-mod-recipe.py`, which unpacks the MOD recipe into normal files |
 | `.github/workflows/build.yml` | Builds, tests and packages every version on GitHub |
@@ -243,4 +318,6 @@ How it is put together:
 MIT, see [LICENSE](LICENSE). Free for everyone.
 Built with [DPF](https://github.com/DISTRHO/DPF) (ISC licence), which includes NanoVG and Pugl.
 The file name under CAB IR SELECT uses the Barlow Semi Condensed font (SIL Open Font Licence).
+The TONE3000 logo and T3K mark are TONE3000's, used as TONE3000 asks for apps connected to it; they are not
+covered by the MIT licence. The TONE3000 link uses the curl program that comes with Windows 10/11, macOS and Linux.
 All these notices are in [THIRD-PARTY.txt](THIRD-PARTY.txt), which comes with every download.

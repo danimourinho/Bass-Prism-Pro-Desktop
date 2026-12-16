@@ -13,6 +13,7 @@ case "$1" in
         rm -rf "$OUT" && mkdir -p "$OUT/VST2" "$OUT/VST3"
         cp bin/bass-prism-pro-vst.dll "$OUT/VST2/bass-prism-pro.dll"
         cp bin/bass-prism-pro.vst3/Contents/x86-win/bass-prism-pro.vst3 "$OUT/VST3/bass-prism-pro.vst3"
+        cp bin/bass-prism-pro-link.exe "$OUT/bass-prism-pro-link.exe"
         cp LICENSE "$OUT/LICENSE.txt"
         cp THIRD-PARTY.txt "$OUT/THIRD-PARTY.txt"
         cp scripts/INSTALL-windows32.txt "$OUT/INSTALL.txt"
@@ -33,6 +34,9 @@ if [ "$1" = macos ]; then
         lipo "$f" -verify_arch x86_64 arm64
     done
 fi
+# Bass Prism Pro Link: the little helper for Browse TONE3000 (Linux needs none)
+[ "$1" = windows ] && cp bin/bass-prism-pro-link.exe "$OUT/bass-prism-pro-link.exe"
+[ "$1" = macos ] && cp -R "bin/Bass Prism Pro Link.app" "$OUT/"
 cp LICENSE "$OUT/LICENSE.txt"
 cp THIRD-PARTY.txt "$OUT/THIRD-PARTY.txt"
 cp "scripts/INSTALL-$1.txt" "$OUT/INSTALL.txt"
