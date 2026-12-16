@@ -13,8 +13,8 @@ This repo holds the **desktop** versions of Bass Prism Pro:
 
 | Your computer | Formats | Download |
 |---|---|---|
-| Windows 10/11, 64-bit | VST3, CLAP | `Bass-Prism-Pro-2.7-Setup.exe` installer, or a zip |
-| macOS 10.13 or newer (Intel and Apple Silicon) | VST3, CLAP | `Bass-Prism-Pro-2.7.pkg` installer, or a zip |
+| Windows 10/11, 64-bit | VST3, CLAP | `Bass-Prism-Pro-2.7.1-Setup.exe` installer, or a zip |
+| macOS 10.13 or newer (Intel and Apple Silicon) | VST3, CLAP | `Bass-Prism-Pro-2.7.1.pkg` installer, or a zip |
 | Linux, 64-bit | VST3, CLAP | zip |
 | Windows, for **older 32-bit music programs** | VST2, VST3 (single file) | zip |
 
@@ -230,8 +230,8 @@ in seconds without leaving your music program.
 - Open the project on another computer and the block says **Not on this computer: click to get it**:
   one click (and a sign-in, if needed) downloads it again.
 - **Bass Prism Pro Link** is the small helper that brings the sign-in back from your browser to the pedal.
-  The Windows and Mac installers set it up. With the zip downloads: on Windows, double-click
-  `bass-prism-pro-link.exe` once (keep it where it is); on Mac, see `INSTALL.txt`. Linux needs nothing.
+  It comes inside the plugin, so it works with the installers and with the zip downloads: the pedal sets it up
+  by itself the first time you click Browse TONE3000 (no administrator rights needed). Linux needs nothing.
 - Only the IRs you pick are downloaded. Each IR stays the work of its creator, under the licence shown in the
   details window; please respect it. TONE3000 and the TONE3000 logo belong to TONE3000. Powered by TONE3000.
 
@@ -249,18 +249,19 @@ page. Every build is also on the [**Actions**](https://github.com/danimourinho/B
 page: open the newest green build and scroll down to **Artifacts** (you need to be signed in to GitHub).
 
 **Windows (64-bit)**
-1. Download `Bass-Prism-Pro-2.7-Setup.exe` (on the Actions page: **Bass-Prism-Pro-Windows-Installer**, then unzip it).
+1. Download `Bass-Prism-Pro-2.7.1-Setup.exe` (on the Actions page: **Bass-Prism-Pro-Windows-Installer**, then unzip it).
 2. Close your music program and run the installer. It is not code-signed, so Windows may say
    "Windows protected your PC": click **More info**, then **Run anyway**.
 3. It puts the VST3 (and, if you keep it ticked, the CLAP) in the standard plugin folders:
    `C:\Program Files\Common Files\VST3\` and `C:\Program Files\Common Files\CLAP\`, and sets up
-   Bass Prism Pro Link for Browse TONE3000.
+   Bass Prism Pro Link for Browse TONE3000. On the **Plugin folders** page you can pick other folders, if your
+   music program looks somewhere else. Updates remember your choice.
 4. Open your music program, let it scan for new plugins, and put **Bass Prism Pro** (under HLG Audio Labs)
    on a mono bass track.
 5. To remove it later, use Windows' *Add or remove programs*.
 
 **macOS**
-1. Download `Bass-Prism-Pro-2.7.pkg` (on the Actions page: **Bass-Prism-Pro-macOS-Installer**) and open it.
+1. Download `Bass-Prism-Pro-2.7.1.pkg` (on the Actions page: **Bass-Prism-Pro-macOS-Installer**) and open it.
    It installs the VST3 (and, if you keep it ticked, the CLAP) into `/Library/Audio/Plug-Ins` for all users,
    and Bass Prism Pro Link (for Browse TONE3000) into `/Library/Application Support/HLG Audio Labs/Bass Prism Pro/`.
 2. The installer is not notarised by Apple, so the first time macOS refuses to open it: click **Done**,

@@ -18,9 +18,9 @@ VST3
 
 3. Start your program and let it scan for new plugins. Bass Prism Pro appears under Distortion.
 
-4. (For "Browse TONE3000" in the CAB IR SELECT menu) put "bass-prism-pro-link.exe" in a folder where it can stay and
-   double-click it once. It sets up Bass Prism Pro Link, which brings cabinet IRs from TONE3000 in your web
-   browser into the pedal. If you move it later, double-click it again. Needs Windows 10 or newer.
+4. "Browse TONE3000" in the CAB IR SELECT menu needs the small helper "bass-prism-pro-link.exe" next to the
+   plugin file: copy it into the same folder as "bass-prism-pro.dll" or "bass-prism-pro.vst3" (each folder of
+   this download has one). The pedal sets it up by itself the first time you use it. Needs Windows 10 or newer.
 
 Bass Prism Pro is mono in, mono out. Put it on a mono bass track (DI or already distorted).
 Free software, MIT licence (see LICENSE.txt and THIRD-PARTY.txt).

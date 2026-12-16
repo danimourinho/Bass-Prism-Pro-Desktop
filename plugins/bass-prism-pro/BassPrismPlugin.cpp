@@ -792,7 +792,7 @@ protected:
     const char* getDescription() const override { return "Three-band parallel distortion for bass."; }
     const char* getMaker() const override { return DISTRHO_PLUGIN_BRAND; }
     const char* getLicense() const override { return "MIT"; }
-    uint32_t getVersion() const override { return d_version(2, 7, 0); } // desktop: shows 2.7, the same as the MOD version
+    uint32_t getVersion() const override { return d_version(2, 7, 1); } // desktop: 2.7 = the MOD version; .1 = desktop-only fixes
     int64_t getUniqueId() const override { return d_cconst('B', 'P', 'r', 'P'); }
 
     void initParameter(uint32_t index, Parameter& p) override

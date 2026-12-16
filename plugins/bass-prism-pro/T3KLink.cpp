@@ -30,6 +30,7 @@
 # include <unistd.h>
 # ifdef __APPLE__
 #  include <crt_externs.h>
+#  include <dlfcn.h>
 #  define T3K_ENVIRON (*_NSGetEnviron())
 # else
 extern char** environ;
@@ -184,7 +185,7 @@ static std::string randomText(size_t bytes)
 #ifdef _WIN32
     while (r.size() < bytes) {
         unsigned int v = 0;
-        if (rand_s(&v) != 0) v = (unsigned int)std::rand() ^ (unsigned int)GetTickCount();
+        if (rand_s(&v) != 0) v = ((unsigned int)GetTickCount() * 2654435761u) ^ (unsigned int)r.size();   // should never happen
         for (int i = 0; i < 4 && r.size() < bytes; ++i) r += (char)((v >> (i * 8)) & 0xff);
     }
 #else
@@ -238,25 +239,114 @@ void openInBrowser(const std::string& url)
 }
 
 #ifdef _WIN32
-// the installer tells Windows to send bassprismpro:// addresses to bass-prism-pro-link.exe
-static bool linkInstalled()
+// Windows starts the program named here for bassprismpro:// addresses. The installer sets this up for everyone;
+// for the .zip downloads the pedal face sets it up for this Windows user (no administrator needed), pointing at
+// the copy of bass-prism-pro-link.exe that comes inside the VST3 folder (or lies next to the plugin file).
+static const wchar_t* const kLinkKey = L"Software\\Classes\\bassprismpro";
+
+static bool isFile(const std::wstring& p)
 {
+    const DWORD a = GetFileAttributesW(p.c_str());
+    return a != INVALID_FILE_ATTRIBUTES && !(a & FILE_ATTRIBUTE_DIRECTORY);
+}
+
+// the program that bassprismpro:// opens now ("" = none, or it is not there any more)
+static std::wstring registeredLink()
+{
+    std::wstring cmd(4096, L'\0');
+    DWORD size = (DWORD)(cmd.size() * sizeof(wchar_t));
+    if (RegGetValueW(HKEY_CLASSES_ROOT, L"bassprismpro\\shell\\open\\command", nullptr, RRF_RT_REG_SZ | RRF_RT_REG_EXPAND_SZ,
+                     nullptr, &cmd[0], &size) != ERROR_SUCCESS) return std::wstring();
+    cmd.resize(wcslen(cmd.c_str()));
+    std::wstring exe;
+    if (!cmd.empty() && cmd[0] == L'"') {
+        const size_t end = cmd.find(L'"', 1);
+        if (end == std::wstring::npos) return std::wstring();
+        exe = cmd.substr(1, end - 1);
+    } else exe = cmd.substr(0, cmd.find(L' '));
+    return isFile(exe) ? exe : std::wstring();
+}
+
+static std::wstring fullPath(const std::wstring& p)
+{
+    std::wstring out(32768, L'\0');
+    const DWORD n = GetFullPathNameW(p.c_str(), (DWORD)out.size(), &out[0], nullptr);
+    if (n == 0 || n >= out.size()) return p;
+    out.resize(n);
+    return out;
+}
+
+// the folder of this plugin file (the .vst3 or .clap file itself, wherever the player put it)
+static std::wstring ownFolder()
+{
+    HMODULE m = nullptr;
+    if (!GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+                            (LPCWSTR)(void*)&ownFolder, &m)) return std::wstring();
+    std::wstring p(32768, L'\0');
+    const DWORD n = GetModuleFileNameW(m, &p[0], (DWORD)p.size());
+    if (n == 0 || n >= p.size()) return std::wstring();
+    p.resize(n);
+    return p.substr(0, p.find_last_of(L"\\/") + 1);
+}
+
+static bool registerLink(const std::wstring& exe)
+{
+    const std::wstring name = L"URL:Bass Prism Pro Link";
+    const std::wstring cmd = L"\"" + exe + L"\" \"%1\"";
     HKEY k;
-    if (RegOpenKeyExW(HKEY_CLASSES_ROOT, L"bassprismpro\\shell\\open\\command", 0, KEY_READ, &k) != ERROR_SUCCESS) return false;
+    if (RegCreateKeyExW(HKEY_CURRENT_USER, kLinkKey, 0, nullptr, 0, KEY_WRITE, nullptr, &k, nullptr) != ERROR_SUCCESS) return false;
+    RegSetValueExW(k, nullptr, 0, REG_SZ, (const BYTE*)name.c_str(), (DWORD)((name.size() + 1) * sizeof(wchar_t)));
+    RegSetValueExW(k, L"URL Protocol", 0, REG_SZ, (const BYTE*)L"", sizeof(wchar_t));
     RegCloseKey(k);
-    return true;
+    if (RegCreateKeyExW(HKEY_CURRENT_USER, (std::wstring(kLinkKey) + L"\\shell\\open\\command").c_str(), 0, nullptr, 0,
+                        KEY_WRITE, nullptr, &k, nullptr) != ERROR_SUCCESS) return false;
+    const LSTATUS rc = RegSetValueExW(k, nullptr, 0, REG_SZ, (const BYTE*)cmd.c_str(), (DWORD)((cmd.size() + 1) * sizeof(wchar_t)));
+    RegCloseKey(k);
+    return rc == ERROR_SUCCESS;
+}
+
+bool linkReady()
+{
+    if (!registeredLink().empty()) return true;
+    // a per-user entry for a helper that was moved or deleted hides the installer's one: drop it and look again
+    RegDeleteTreeW(HKEY_CURRENT_USER, kLinkKey);
+    if (!registeredLink().empty()) return true;
+    const std::wstring own = ownFolder();
+    if (own.empty()) return false;
+    const wchar_t* const exe = L"bass-prism-pro-link.exe";
+    std::vector<std::wstring> places = {
+        own + L"..\\Resources\\" + exe,   // inside the VST3 folder: bass-prism-pro.vst3\Contents\Resources
+        own + exe,                        // next to the plugin file (CLAP, 32-bit)
+    };
+    const wchar_t* common = _wgetenv(L"CommonProgramFiles");   // the CLAP plugin can use the one in the VST3 folder
+    if (common) places.push_back(std::wstring(common) + L"\\VST3\\bass-prism-pro.vst3\\Contents\\Resources\\" + exe);
+    for (const std::wstring& p : places) {
+        const std::wstring full = fullPath(p);
+        if (isFile(full) && registerLink(full) && !registeredLink().empty()) return true;
+    }
+    return false;
 }
 #elif defined(__APPLE__)
-// The installer puts the helper app in /Library/Application Support/HLG Audio Labs/Bass Prism Pro/ (the zip's
-// steps can also put it in the same folder of the user's own Library). Telling macOS about it once per session
+// The helper app comes inside the plugin itself (bass-prism-pro.vst3/Contents/Helpers), and the .pkg installer also
+// puts one in /Library/Application Support/HLG Audio Labs/Bass Prism Pro/. Telling macOS about it once per session
 // makes sure the browser finds it.
-static bool macLinkReady()
+static std::string ownBundleHelper()
+{
+    Dl_info info;
+    if (!dladdr((const void*)&ownBundleHelper, &info) || !info.dli_fname) return std::string();
+    std::string p = info.dli_fname;                        // .../bass-prism-pro.vst3/Contents/MacOS/bass-prism-pro
+    p = p.substr(0, p.find_last_of('/'));                  // .../Contents/MacOS
+    p = p.substr(0, p.find_last_of('/'));                  // .../Contents
+    return p + "/Helpers/Bass Prism Pro Link.app";
+}
+
+bool linkReady()
 {
     const char* home = std::getenv("HOME");
     const std::string tail = "/Library/Application Support/HLG Audio Labs/Bass Prism Pro/Bass Prism Pro Link.app";
-    const std::string places[2] = { std::string(home ? home : "/nonexistent") + tail, tail };
+    const std::string places[3] = { tail, std::string(home ? home : "/nonexistent") + tail, ownBundleHelper() };
     for (const std::string& app : places) {
-        if (!fileExists(app + "/Contents/Info.plist")) continue;
+        if (app.empty() || !fileExists(app + "/Contents/Info.plist")) continue;
         static bool registered = false;
         if (!registered) {
             registered = true;
@@ -270,7 +360,7 @@ static bool macLinkReady()
 }
 #else
 // Linux has no installer: the pedal face sets up the link itself (a tiny script + a .desktop entry for this user)
-static void setUpLinuxLink()
+bool linkReady()
 {
     const std::string dir = dataDir();
     const std::string script = dir + "/bass-prism-pro-link.sh";
@@ -301,10 +391,13 @@ static void setUpLinuxLink()
         "NoDisplay=true\n"
         "Terminal=false\n"
         "MimeType=x-scheme-handler/bassprismpro;\n");
-    const char* argv[] = { "/bin/sh", "-c",
+    // (one shell command written on two lines)
+    const char* const mime =
         "xdg-mime default bass-prism-pro-link.desktop x-scheme-handler/bassprismpro; "
-        "update-desktop-database \"$1\" 2>/dev/null; true", "sh", apps.c_str(), nullptr };
+        "update-desktop-database \"$1\" 2>/dev/null; true";
+    const char* argv[] = { "/bin/sh", "-c", mime, "sh", apps.c_str(), nullptr };
     runAndWait(argv);
+    return true;
 }
 #endif
 
@@ -322,6 +415,37 @@ static std::string cfgQuote(const std::string& v)
     }
     return o + "\"";
 }
+
+// the host name of an address, in small letters ("https://Www.Tone3000.com:443/x" -> "www.tone3000.com")
+static std::string hostOf(const std::string& url)
+{
+    size_t b = url.find("://");
+    if (b == std::string::npos) return std::string();
+    b += 3;
+    size_t e = url.find_first_of(":/?#", b);
+    std::string h = url.substr(b, e == std::string::npos ? std::string::npos : e - b);
+    if (h.find('@') != std::string::npos) return std::string();   // user@host addresses are never TONE3000's
+    for (char& c : h) if (c >= 'A' && c <= 'Z') c = (char)(c + 32);
+    return h;
+}
+
+static bool endsWith(const std::string& s, const std::string& tail)
+{
+    return s.size() >= tail.size() && s.compare(s.size() - tail.size(), tail.size(), tail) == 0;
+}
+
+// may the sign-in token be sent to this address? Only to TONE3000 (and the file storage it uses)
+static bool tokenHost(const std::string& url)
+{
+    if (!secureUrl(url)) return false;
+    const std::string h = hostOf(url);
+    if (h.empty()) return false;
+    if (h == hostOf(kSite) || h == "tone3000.com" || endsWith(h, ".tone3000.com")) return true;
+    return endsWith(h, ".supabase.co");
+}
+#ifdef T3K_TESTING
+bool testTokenHost(const std::string& url) { return tokenHost(url); }
+#endif
 
 struct Worker {
     Link& link;
@@ -441,7 +565,7 @@ struct Worker {
         std::string cfg;
         cfg += "url = " + cfgQuote(url) + "\n";
         cfg += "silent\nlocation\nmax-redirs = 5\nconnect-timeout = 20\nmax-time = 180\n";
-        cfg += "user-agent = \"BassPrismPro/2.7 (HLG Audio Labs)\"\n";
+        cfg += "user-agent = \"BassPrismPro/2.7.1 (HLG Audio Labs)\"\n";
         cfg += std::string("write-out = \"\\n") + kStatusMark + "%{http_code}\"\n";
         if (json) cfg += "header = \"Accept: application/json\"\n";
         if (!token.empty()) cfg += "header = " + cfgQuote("Authorization: Bearer " + token) + "\n";
@@ -565,7 +689,8 @@ struct Worker {
         writeFile(dir + kSep + "tone.json", tone.body);
         writeFile(dir + kSep + "models.json", models.body);
 
-        const Reply ir = request(modelUrl, token, {}, false);
+        // the sign-in token only goes to TONE3000's own servers, never to another address the list may name
+        const Reply ir = request(modelUrl, tokenHost(modelUrl) ? token : std::string(), {}, false);
         if (ir.status == 401 || ir.status == 403) return kSignIn;
         if (ir.status != 200) { problem = httpProblem(ir); return kError; }
         if (ir.body.size() < 44 || ir.body.compare(0, 4, "RIFF") != 0 || ir.body.compare(8, 4, "WAVE") != 0) {
@@ -764,10 +889,7 @@ std::string formatLabel(const std::string& f)
 
 // ---------------------------------------------------------------- Link
 
-Link::Link()
-{
-    std::srand((unsigned int)std::time(nullptr));
-}
+Link::Link() = default;
 
 Link::~Link()
 {
@@ -837,19 +959,10 @@ void Link::cancel()
 
 void Link::startBrowser(const char* prompt, const std::string& toneId, const std::string& modelId)
 {
-#ifdef _WIN32
-    if (!linkInstalled()) {
-        finish(kFailed, "Bass Prism Pro Link is missing. Run the Bass Prism Pro installer again");
+    if (!linkReady()) {
+        finish(kFailed, "Bass Prism Pro Link is missing. Install Bass Prism Pro again (installer, or every file of the download)");
         return;
     }
-#elif defined(__APPLE__)
-    if (!macLinkReady()) {
-        finish(kFailed, "Bass Prism Pro Link is missing. Run the Bass Prism Pro installer again");
-        return;
-    }
-#else
-    setUpLinuxLink();
-#endif
     fState = randomText(18);
     fVerifier = randomText(48);
     fWantTone = toneId; fWantModel = modelId;

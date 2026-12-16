@@ -1,19 +1,65 @@
 # Builds Bass Prism Pro for Windows (64-bit and 32-bit), macOS and Linux, runs the sound check on each,
 # and keeps the finished plugins as downloads ("artifacts") on the GitHub Actions page.
+# The "checks" job also looks at the code itself (warnings, a code checker, the shell scripts, the version numbers)
+# and tests the TONE3000 link against a pretend TONE3000 server.
 name: build
 
 on:
   push:
   pull_request:
-  # the "Run workflow" button on the Actions page; type a version (for example 2.7) to also make a release
+  # the "Run workflow" button on the Actions page; type a version (for example 2.7.1) to also make a release
   workflow_dispatch:
     inputs:
       release_version:
-        description: "Make a release? Type the version (for example 2.7). Leave empty for a normal build."
+        description: "Make a release? Type the version (for example 2.7.1). Leave empty for a normal build."
         required: false
         default: ""
 
+# read-only by default; only the release job may write (it makes the release)
+permissions:
+  contents: read
+
+# a newer push to the same branch stops the older, unfinished build (never a release run)
+concurrency:
+  group: build-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}
+
 jobs:
+  # code quality: nothing here changes the sound, it only refuses sloppy code
+  checks:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          submodules: recursive
+      - name: Install the checking tools
+        run: sudo apt-get update && sudo apt-get install -y shellcheck clang-tidy mingw-w64 python3-pil curl libgl-dev
+      - name: Version numbers all say the same
+        run: sh scripts/check-version.sh
+      - name: Shell scripts (shellcheck)
+        run: shellcheck -S warning scripts/*.sh tests/*.sh tests/tone3000/run.sh tests/tone3000/fake-browser/xdg-open
+      - name: No compiler warnings in our own code (Linux and Windows compilers)
+        run: |
+          W="-Wall -Wextra -Wshadow -Werror"
+          cd plugins/bass-prism-pro
+          for f in BassPrismPlugin.cpp BassPrismProUI.cpp T3KLink.cpp; do
+              g++ -std=gnu++17 -fsyntax-only $W -I. -isystem ../../dpf/distrho -isystem ../../dpf/dgl -DDISTRHO_PLUGIN_TARGET_VST3 "$f"
+          done
+          cd ../..
+          for cc in x86_64-w64-mingw32 i686-w64-mingw32; do
+              $cc-g++-posix -std=c++17 -fsyntax-only $W plugins/bass-prism-pro/T3KLink.cpp tests/tone3000/win-link-test.cpp
+              $cc-gcc -fsyntax-only $W -municode tools/bass-prism-link/link-win.c
+          done
+          echo "no warnings"
+      - name: Code checker (clang-tidy, bug-finding rules)
+        run: |
+          clang-tidy --warnings-as-errors='*' \
+            -checks='-*,bugprone-*,clang-analyzer-*,-bugprone-easily-swappable-parameters,-bugprone-narrowing-conversions,-bugprone-implicit-widening-of-multiplication-result' \
+            plugins/bass-prism-pro/T3KLink.cpp tests/tone3000/link-test.cpp \
+            -- -std=c++17 -DT3K_TESTING '-DT3K_SITE="http://127.0.0.1:8791"'
+      - name: TONE3000 link tests (with a pretend TONE3000 server)
+        run: sh tests/tone3000/run.sh
+
   linux:
     runs-on: ubuntu-22.04
     steps:
@@ -53,6 +99,17 @@ jobs:
         run: make check TEST_FLAGS=-static
       - name: Package
         run: sh scripts/package.sh windows
+      - name: Test Browse TONE3000 from the zip (no installer, no administrator)
+        # the test program sits where the plugin file sits in the zip's VST3 folder, and must set up the link by itself
+        run: |
+          mkdir -p build
+          g++ -std=c++17 -O1 -Wall -Wextra -Werror -static tests/tone3000/win-link-test.cpp plugins/bass-prism-pro/T3KLink.cpp \
+              -o build/win-link-test.exe -lshell32 -ladvapi32
+          C="$(cygpath -u "$RUNNER_TEMP")/zip-install/bass-prism-pro.vst3/Contents"
+          rm -rf "$C" && mkdir -p "$C/x86_64-win"
+          cp -R dist/Bass-Prism-Pro-Windows-x64/bass-prism-pro.vst3/Contents/Resources "$C/"
+          cp build/win-link-test.exe "$C/x86_64-win/"
+          "$C/x86_64-win/win-link-test.exe"
       - uses: actions/upload-artifact@v5
         with:
           name: Bass-Prism-Pro-Windows-x64
@@ -73,6 +130,7 @@ jobs:
           $clap = "$env:CommonProgramFiles\CLAP\bass-prism-pro.clap"
           if (-not (Test-Path $vst3)) { Write-Error "VST3 not installed"; exit 1 }
           if (-not (Test-Path $clap)) { Write-Error "CLAP not installed"; exit 1 }
+          if (-not (Test-Path "$env:CommonProgramFiles\VST3\bass-prism-pro.vst3\Contents\Resources\bass-prism-pro-link.exe")) { Write-Error "Bass Prism Pro Link not in the VST3 folder"; exit 1 }
           Write-Host "installed OK: $vst3"
           Write-Host "installed OK: $clap"
           # TONE3000 link: Windows must send bassprismpro:// addresses to Bass Prism Pro Link, and it must drop them in the inbox
@@ -87,11 +145,23 @@ jobs:
           if ($got -ne "bassprismpro://callback?code=ci&state=ci_check_1&tone_id=1") { Write-Error "wrong address: $got"; exit 1 }
           Remove-Item $drop
           Write-Host "Bass Prism Pro Link OK"
+          # update into other plugin folders (the "Plugin folders" page; silent installs name them): the old copies must go
+          Start-Process $setup.FullName -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/VST3DIR="C:\My Plugins\VST3"','/CLAPDIR="C:\My Plugins\CLAP"' -Wait
+          if (-not (Test-Path "C:\My Plugins\VST3\bass-prism-pro.vst3\Contents\x86_64-win\bass-prism-pro.vst3")) { Write-Error "VST3 not in the chosen folder"; exit 1 }
+          if (-not (Test-Path "C:\My Plugins\CLAP\bass-prism-pro.clap")) { Write-Error "CLAP not in the chosen folder"; exit 1 }
+          if (Test-Path "$env:CommonProgramFiles\VST3\bass-prism-pro.vst3") { Write-Error "old VST3 left in the standard folder"; exit 1 }
+          if (Test-Path $clap) { Write-Error "old CLAP left in the standard folder"; exit 1 }
+          Write-Host "chosen folders OK"
+          # the next update offers the same folders again
+          Start-Process $setup.FullName -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART' -Wait
+          if (-not (Test-Path "C:\My Plugins\CLAP\bass-prism-pro.clap")) { Write-Error "update did not keep the chosen folder"; exit 1 }
+          if (Test-Path $clap) { Write-Error "update went back to the standard folder"; exit 1 }
+          Write-Host "update keeps the chosen folders OK"
           $unins = Get-ChildItem "$env:ProgramFiles\HLG Audio Labs\Bass Prism Pro\unins*.exe" | Select-Object -First 1
           Start-Process $unins.FullName -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART' -Wait
           Start-Sleep -Seconds 3
-          if (Test-Path "$env:CommonProgramFiles\VST3\bass-prism-pro.vst3") { Write-Error "VST3 folder left behind"; exit 1 }
-          if (Test-Path $clap) { Write-Error "CLAP left behind"; exit 1 }
+          if (Test-Path "C:\My Plugins\VST3\bass-prism-pro.vst3") { Write-Error "VST3 folder left behind"; exit 1 }
+          if (Test-Path "C:\My Plugins\CLAP\bass-prism-pro.clap") { Write-Error "CLAP left behind"; exit 1 }
           if (Test-Path "Registry::HKEY_LOCAL_MACHINE\Software\Classes\bassprismpro") { Write-Error "bassprismpro:// link left behind"; exit 1 }
           Write-Host "uninstalled OK: nothing left behind"
       - uses: actions/upload-artifact@v5
@@ -166,7 +236,10 @@ jobs:
               codesign --verify "$(dirname "$(dirname "$(dirname "$f")")")"
               echo "installed OK: $f"
           done
-          # TONE3000 link helper
+          # TONE3000 link helper (also inside each plugin, for the zip downloads)
+          for b in VST3/bass-prism-pro.vst3 CLAP/bass-prism-pro.clap; do
+              test -f "/Library/Audio/Plug-Ins/$b/Contents/Helpers/Bass Prism Pro Link.app/Contents/MacOS/bass-prism-pro-link" || { echo "no Bass Prism Pro Link inside $b"; exit 1; }
+          done
           APP="/Library/Application Support/HLG Audio Labs/Bass Prism Pro/Bass Prism Pro Link.app"
           test -f "$APP/Contents/MacOS/bass-prism-pro-link" || { echo "missing: Bass Prism Pro Link"; exit 1; }
           lipo "$APP/Contents/MacOS/bass-prism-pro-link" -verify_arch x86_64 arm64
@@ -191,7 +264,7 @@ jobs:
   # When "Run workflow" is pressed with a version: put the tested downloads on the Releases page.
   release:
     if: github.event_name == 'workflow_dispatch' && inputs.release_version != ''
-    needs: [linux, windows, windows-32bit, macos]
+    needs: [checks, linux, windows, windows-32bit, macos]
     runs-on: ubuntu-22.04
     permissions:
       contents: write
@@ -219,6 +292,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           V="$RELEASE_VERSION"
+          sh scripts/check-version.sh "$V"
           test -f "docs/release-notes/$V.md" || { echo "no release notes for $V (docs/release-notes/$V.md)"; exit 1; }
           ls release | grep -q -- "-$V-Setup.exe" || { echo "the installers say another version than $V"; exit 1; }
           gh release create "v$V" release/* \
