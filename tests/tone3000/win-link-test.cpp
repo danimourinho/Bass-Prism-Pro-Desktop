@@ -5,6 +5,7 @@
 #define UNICODE
 #endif
 #include "../../plugins/bass-prism-pro/T3KLink.hpp"
+#include "../../plugins/bass-prism-pro/T3KCore.hpp"
 #include <windows.h>
 #include <shellapi.h>
 #include <cstdio>
@@ -49,7 +50,10 @@ static bool roundTrip(const char* state)
     std::string got;
     for (int i = 0; i < 100 && !T3K::readFile(drop, got); ++i) Sleep(100);
     DeleteFileA(drop.c_str());
-    return got == url;
+    printf("     the pedal got: %s\n", got.c_str());
+    // Windows may tidy the address on the way (for example "callback/?..."): the pedal only reads the values in it
+    return got.compare(0, 15, "bassprismpro://") == 0 && T3K::queryValue(got, "state") == state
+        && T3K::queryValue(got, "code") == "ci" && T3K::queryValue(got, "tone_id") == "1";
 }
 
 int main()
