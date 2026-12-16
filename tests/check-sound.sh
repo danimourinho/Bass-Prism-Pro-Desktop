@@ -8,7 +8,7 @@ set -e
 cd "$(dirname "$0")/.."
 ROOT="$(pwd)"
 MOD_REPO="https://github.com/danimourinho/bass-prism-pro.git"
-MOD_COMMIT="a5c72fc1da57b677c739e7f1748dc3f4e072ccb1"   # Bass Prism Pro 2.6 for MOD
+MOD_COMMIT="9587e23a6b37a91038dd98406415e97c0e540f36"   # Bass Prism Pro 2.7 for MOD
 PYTHON="${PYTHON:-$(command -v python3 || command -v python)}"
 
 mkdir -p build/check

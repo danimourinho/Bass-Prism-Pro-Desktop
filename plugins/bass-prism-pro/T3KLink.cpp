@@ -441,7 +441,7 @@ struct Worker {
         std::string cfg;
         cfg += "url = " + cfgQuote(url) + "\n";
         cfg += "silent\nlocation\nmax-redirs = 5\nconnect-timeout = 20\nmax-time = 180\n";
-        cfg += "user-agent = \"BassPrismPro/2.6 (HLG Audio Labs)\"\n";
+        cfg += "user-agent = \"BassPrismPro/2.7 (HLG Audio Labs)\"\n";
         cfg += std::string("write-out = \"\\n") + kStatusMark + "%{http_code}\"\n";
         if (json) cfg += "header = \"Accept: application/json\"\n";
         if (!token.empty()) cfg += "header = " + cfgQuote("Authorization: Bearer " + token) + "\n";

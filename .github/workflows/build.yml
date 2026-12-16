@@ -5,11 +5,11 @@ name: build
 on:
   push:
   pull_request:
-  # the "Run workflow" button on the Actions page; type a version (for example 2.6) to also make a release
+  # the "Run workflow" button on the Actions page; type a version (for example 2.7) to also make a release
   workflow_dispatch:
     inputs:
       release_version:
-        description: "Make a release? Type the version (for example 2.6). Leave empty for a normal build."
+        description: "Make a release? Type the version (for example 2.7). Leave empty for a normal build."
         required: false
         default: ""
 

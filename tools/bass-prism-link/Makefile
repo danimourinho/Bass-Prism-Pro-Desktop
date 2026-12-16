@@ -2,7 +2,7 @@
 # Bass Prism Pro Link: the little helper that brings TONE3000 sign-ins back from the web browser.
 #   Windows: bin/bass-prism-pro-link.exe        macOS: bin/Bass Prism Pro Link.app
 # Linux needs no program: the pedal face sets up a small script itself.
-VERSION = 2.6
+VERSION = 2.7
 BIN = ../../bin
 UNAME := $(shell uname -s)
 

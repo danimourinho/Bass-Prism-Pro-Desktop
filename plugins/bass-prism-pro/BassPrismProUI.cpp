@@ -77,9 +77,9 @@ static const float kRowH = 18.0f;   // one IR in the MODEL list
 struct Range { float min, max, def; bool log; };
 static const Range kRanges[kParameterCount] = {
     { 0, 1, 0, false },          // Feed
-    { -12, 12, 0, false },       // Input
+    { -48, 12, 0, false },       // Input
     { 0, 1, 0, false },          // Gate on
-    { -80, -20, -60, false },    // Gate threshold
+    { -96, 0, -60, false },      // Gate threshold
     { 0, 1, 0, false }, { 0, 100, 50, false }, { -48, 0, -12, false },   // Low mute, comp, level
     { 0, 1, 0, false }, { 0, 100, 50, false }, { -48, 0, -12, false },   // Mid mute, drive, level
     { 0, 1, 0, false }, { 0, 100, 50, false }, { -48, 0, -12, false },   // High mute, drive, level
@@ -88,7 +88,7 @@ static const Range kRanges[kParameterCount] = {
     { -12, 12, 0, false }, { -12, 12, 0, false }, { -12, 12, 0, false },
     { -12, 12, 0, false }, { -12, 12, 0, false }, { -12, 12, 0, false },  // EQ bands
     { 0, 1, 1, false }, { 0, 1, 0, false },   // Cab (on), Low thru Cab (off)
-    { 0, 100, 70, false },       // Output
+    { -48, 12, 0, false },       // Output
     { 0, 1, 0, false },          // Bypass
 };
 
@@ -545,9 +545,9 @@ private:
 
     static bool isDb(uint32_t p)
     {
-        return p == kInGain || p == kGateThr || p == kLowLevel || p == kMidLevel || p == kHighLevel || isFader(p);
+        return p == kInGain || p == kGateThr || p == kOutput || p == kLowLevel || p == kMidLevel || p == kHighLevel || isFader(p);
     }
-    static bool isSigned(uint32_t p) { return p == kInGain || isFader(p); }   // shown with + when above 0
+    static bool isSigned(uint32_t p) { return p == kInGain || p == kOutput || isFader(p); }   // shown with + when above 0
     static bool isLevel(uint32_t p) { return p == kLowLevel || p == kMidLevel || p == kHighLevel || p == kGateThr; }
 
     static const char* unitOf(uint32_t p)

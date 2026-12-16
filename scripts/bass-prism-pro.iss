@@ -3,7 +3,7 @@
 ; To build by hand on Windows: run "make" first, then open this file in Inno Setup and press Compile.
 
 #define AppName "Bass Prism Pro"
-#define AppVersion "2.6"
+#define AppVersion "2.7"
 #define AppPublisher "HLG Audio Labs"
 #define AppURL "https://github.com/danimourinho/bass-prism-pro-desktop"
 
